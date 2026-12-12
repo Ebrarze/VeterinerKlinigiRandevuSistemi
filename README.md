@@ -2,7 +2,7 @@ Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 Öğrenci Bilgileri
 1. Öğrenci: B241200043 - Zehra Ebrar ERBAĞ
 2. Öğrenci: [Arkadaşının Numarası] - Mevlüde Nur SOĞUKOĞLU
-GitHub Bağlantısı: [Reponuzun GitHub Linkini Buraya Yapıştırın]
+GitHub Bağlantısı: https://github.com/Ebrarze/VeterinerKlinigiRandevuSistemi
 
 Proje Hakkında Kısa Açıklama
 
