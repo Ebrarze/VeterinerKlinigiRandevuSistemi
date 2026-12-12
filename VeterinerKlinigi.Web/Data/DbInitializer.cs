@@ -21,16 +21,22 @@ public static class DbInitializer
             }
         }
 
-        // 2. Zorunlu Admin hesabı (ogrencinumarasi@sakarya.edu.tr / Şifre: sau)
-        const string adminEmail = "b241200043@sakarya.edu.tr";
-        var adminUser = await userManager.FindByEmailAsync(adminEmail);
-        if (adminUser == null)
+        // 2. Zorunlu Admin hesapları (ogrencinumarasi@sakarya.edu.tr / Şifre: sau)
+        var adminler = new (string Email, string AdSoyad)[]
         {
-            adminUser = new ApplicationUser
+            ("b241200043@sakarya.edu.tr", "Zehra Ebrar ERBAĞ"),
+            ("b251200351@sakarya.edu.tr", "Mevlüde Nur SOĞUKOĞLU")
+        };
+
+        foreach (var (adminEmail, adSoyad) in adminler)
+        {
+            if (await userManager.FindByEmailAsync(adminEmail) != null) continue;
+
+            var adminUser = new ApplicationUser
             {
                 UserName = adminEmail,
                 Email = adminEmail,
-                AdSoyad = "Zehra Ebrar ERBAĞ",
+                AdSoyad = adSoyad,
                 EmailConfirmed = true
             };
 
