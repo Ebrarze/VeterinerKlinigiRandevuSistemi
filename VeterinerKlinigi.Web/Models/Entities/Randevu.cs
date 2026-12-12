@@ -1,0 +1,56 @@
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace VeterinerKlinigi.Web.Models.Entities;
+
+public class Randevu
+{
+    public int Id { get; set; }
+
+    [Required]
+    [Display(Name = "Evcil Hayvan")]
+    public int EvcilHayvanId { get; set; }
+    public EvcilHayvan? EvcilHayvan { get; set; }
+
+    [Required]
+    [Display(Name = "Veteriner Hekim")]
+    public int VeterinerId { get; set; }
+    public Veteriner? Veteriner { get; set; }
+
+    [Required]
+    [Display(Name = "Hizmet")]
+    public int HizmetId { get; set; }
+    public Hizmet? Hizmet { get; set; }
+
+    [Required]
+    [DataType(DataType.Date)]
+    [Display(Name = "Randevu Tarihi")]
+    public DateTime RandevuTarihi { get; set; }
+
+    [Required]
+    [Display(Name = "Başlangıç Saati")]
+    public TimeSpan BaslangicSaati { get; set; }
+
+    [Required]
+    [Display(Name = "Bitiş Saati")]
+    public TimeSpan BitisSaati { get; set; }
+
+    [Required]
+    [Display(Name = "Hizmet Süresi (Dakika)")]
+    public int SureDakika { get; set; }
+
+    [Required]
+    [Column(TypeName = "decimal(18,2)")]
+    [Display(Name = "Ücret (TL)")]
+    public decimal Ucret { get; set; }
+
+    [Display(Name = "Durum")]
+    public RandevuDurumu Durum { get; set; } = RandevuDurumu.Bekliyor;
+
+    [MaxLength(2000)]
+    [Display(Name = "Muayene Notu")]
+    public string? MuayeneNotu { get; set; }
+
+    [Display(Name = "Oluşturulma Tarihi")]
+    public DateTime OlusturulmaTarihi { get; set; } = DateTime.Now;
+}
