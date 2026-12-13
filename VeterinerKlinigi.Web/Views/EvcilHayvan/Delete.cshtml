@@ -1,0 +1,30 @@
+@model VeterinerKlinigi.Web.Models.Entities.EvcilHayvan
+
+@{
+    ViewData["Title"] = "Evcil Hayvan Sil";
+}
+
+<h2>Evcil Hayvan Sil</h2>
+<div class="alert alert-warning">
+    <strong>@Model.Ad</strong> adlı evcil hayvan kaydını silmek istediğinize emin misiniz?
+</div>
+
+<dl class="row">
+    <dt class="col-sm-3">Ad</dt>
+    <dd class="col-sm-9">@Model.Ad</dd>
+
+    <dt class="col-sm-3">Tür / Irk</dt>
+    <dd class="col-sm-9">@Model.Tur - @Model.Irk</dd>
+
+    <dt class="col-sm-3">Doğum Tarihi</dt>
+    <dd class="col-sm-9">@Model.DogumTarihi.ToString("dd.MM.yyyy")</dd>
+
+    <dt class="col-sm-3">Kilo</dt>
+    <dd class="col-sm-9">@Model.Kilo kg</dd>
+</dl>
+
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+    <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+</form>
