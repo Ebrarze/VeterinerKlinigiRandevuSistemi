@@ -1,0 +1,68 @@
+@model IEnumerable<VeterinerKlinigi.Web.Models.DTOs.AsiTakvimiDto>
+
+@{
+    ViewData["Title"] = "Aşı Takvimim";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Aşı Takvimim</h2>
+    <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-outline-secondary">Evcil Hayvanlarıma Dön</a>
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 mb-4">
+    <div class="col-md-5">
+        <input type="text" name="hayvanAdi" value="@ViewBag.ArananHayvan" class="form-control" placeholder="Evcil hayvan adına göre filtrele..." />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Filtrele</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Temizle</a>
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        Kriterlere uygun aşı kaydı bulunamadı.
+    </div>
+}
+else
+{
+    <table class="table table-bordered table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Evcil Hayvan</th>
+                <th>Aşı Adı</th>
+                <th>Yapıldığı Tarih</th>
+                <th>Sonraki Doz Tarihi</th>
+                <th>Durum</th>
+                <th>Notlar</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td><strong>@item.EvcilHayvanAdi</strong></td>
+                    <td>@item.AsiAdi</td>
+                    <td>@item.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                    <td>@(item.SonrakiDozTarihi.HasValue ? item.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy") : "-")</td>
+                    <td>
+                        @if (item.YaklasanMi)
+                        {
+                            <span class="badge bg-warning text-dark">Yaklaşan Doz</span>
+                        }
+                        else if (item.SonrakiDozTarihi.HasValue)
+                        {
+                            <span class="badge bg-danger">Tarihi Geçti</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success">Tamamlandı</span>
+                        }
+                    </td>
+                    <td>@(string.IsNullOrWhiteSpace(item.Notlar) ? "-" : item.Notlar)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
