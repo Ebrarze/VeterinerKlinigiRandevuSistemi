@@ -1,5 +1,7 @@
 html {
   font-size: 14px;
+  position: relative;
+  min-height: 100%;
 }
 
 @media (min-width: 768px) {
@@ -8,17 +10,130 @@ html {
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+:root {
+  --vet-bg: #faf8f5;
+  --vet-primary: #4f9d8b;
+  --vet-primary-dark: #3b8272;
+  --vet-mint: #e4f3ee;
+  --vet-peach: #fcebe2;
+  --vet-lavender: #edeaf9;
+  --vet-butter: #fdf4dc;
+  --vet-text: #2f3e46;
+  --vet-muted: #64748b;
+  --vet-border: #e6dfd5;
 }
 
 body {
   margin-bottom: 60px;
+  color: var(--vet-text);
+  background-color: var(--vet-bg);
+  /* CSS3 inline SVG ile arka planda minik pastel pati siluetleri */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%234f9d8b' fill-opacity='0.07'%3E%3Cellipse cx='30' cy='34' rx='6' ry='5'/%3E%3Ccircle cx='21' cy='25' r='2.5'/%3E%3Ccircle cx='27' cy='21' r='2.5'/%3E%3Ccircle cx='33' cy='21' r='2.5'/%3E%3Ccircle cx='39' cy='25' r='2.5'/%3E%3C/g%3E%3Cg fill='%23d98a6c' fill-opacity='0.07' transform='rotate(20 90 88)'%3E%3Cellipse cx='90' cy='92' rx='5.5' ry='4.5'/%3E%3Ccircle cx='82' cy='83' r='2.3'/%3E%3Ccircle cx='87' cy='79' r='2.3'/%3E%3Ccircle cx='93' cy='79' r='2.3'/%3E%3Ccircle cx='98' cy='83' r='2.3'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem rgba(79, 157, 139, 0.35);
+}
+
+.vet-navbar {
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--vet-border);
+}
+
+.vet-brand {
+  color: var(--vet-primary-dark) !important;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+.btn-vet-primary {
+  background-color: var(--vet-primary);
+  border-color: var(--vet-primary);
+  color: #fff;
+}
+
+.btn-vet-primary:hover {
+  background-color: var(--vet-primary-dark);
+  border-color: var(--vet-primary-dark);
+  color: #fff;
+}
+
+.btn-vet-outline {
+  border-color: var(--vet-primary);
+  color: var(--vet-primary-dark);
+}
+
+.btn-vet-outline:hover {
+  background-color: var(--vet-mint);
+  border-color: var(--vet-primary);
+  color: var(--vet-primary-dark);
+}
+
+.vet-hero {
+  background: linear-gradient(135deg, var(--vet-mint) 0%, #fffaf5 55%, var(--vet-peach) 100%);
+  border: 1px solid var(--vet-border);
+  border-radius: 1.25rem;
+}
+
+.vet-badge-soft {
+  background-color: #ffffff;
+  color: var(--vet-primary-dark);
+  border: 1px solid #cbe4dc;
+  font-weight: 600;
+}
+
+.vet-info-card {
+  background-color: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--vet-border);
+  border-radius: 1rem;
+}
+
+.vet-service-card {
+  background-color: #ffffff;
+  border: 1px solid var(--vet-border);
+  border-top: 4px solid var(--vet-primary);
+  border-radius: 1rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.vet-service-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 0.75rem 1.5rem rgba(47, 62, 70, 0.08) !important;
+}
+
+.vet-service-card:nth-child(3n+2) {
+  border-top-color: #e29578;
+}
+
+.vet-service-card:nth-child(3n+3) {
+  border-top-color: #8e84c9;
+}
+
+.vet-pill-duration {
+  background-color: var(--vet-mint);
+  color: var(--vet-primary-dark);
+  font-weight: 600;
+}
+
+.vet-pill-price {
+  background-color: var(--vet-peach);
+  color: #9c4a32;
+  font-weight: 700;
+}
+
+.vet-step-card {
+  border: 1px solid var(--vet-border);
+  border-radius: 1rem;
+}
+
+.vet-step-1 { background-color: var(--vet-mint); }
+.vet-step-2 { background-color: var(--vet-peach); }
+.vet-step-3 { background-color: var(--vet-lavender); }
+
+.vet-footer {
+  background-color: rgba(255, 255, 255, 0.85);
+  border-top: 1px solid var(--vet-border);
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
