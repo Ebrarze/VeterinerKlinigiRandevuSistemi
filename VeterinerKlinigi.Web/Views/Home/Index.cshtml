@@ -18,7 +18,8 @@
                     <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-primary btn-lg">Evcil Hayvanlarım</a>
                     @if (User.IsInRole(VeterinerKlinigi.Web.Data.Roller.Admin))
                     {
-                        <a asp-controller="Hizmet" asp-action="Index" class="btn btn-outline-dark btn-lg">Admin: Hizmet Yönetimi</a>
+                        <a asp-controller="Hizmet" asp-action="Index" class="btn btn-outline-dark btn-lg">Admin: Hizmetler</a>
+                        <a asp-controller="Veteriner" asp-action="Index" class="btn btn-outline-dark btn-lg">Admin: Veterinerler</a>
                     }
                 }
                 else
