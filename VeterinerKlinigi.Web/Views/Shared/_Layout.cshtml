@@ -11,9 +11,18 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand fw-semibold" asp-area="" asp-controller="Home" asp-action="Index">PatiDost Veteriner</a>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light vet-navbar box-shadow mb-4">
+            <div class="container">
+                <a class="navbar-brand vet-brand d-flex align-items-center gap-2" asp-area="" asp-controller="Home" asp-action="Index">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <ellipse cx="12" cy="15.5" rx="4.5" ry="3.8"/>
+                        <circle cx="6.5" cy="10" r="2"/>
+                        <circle cx="10" cy="7" r="2"/>
+                        <circle cx="14" cy="7" r="2"/>
+                        <circle cx="17.5" cy="10" r="2"/>
+                    </svg>
+                    <span>PatiDost Veteriner</span>
+                </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Menüyü aç/kapat">
                     <span class="navbar-toggler-icon"></span>
@@ -31,10 +40,10 @@
                             @if (User.IsInRole(VeterinerKlinigi.Web.Data.Roller.Admin))
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link text-primary fw-semibold" asp-area="" asp-controller="Hizmet" asp-action="Index">Hizmet Yönetimi</a>
+                                    <a class="nav-link fw-semibold" style="color: var(--vet-primary-dark);" asp-area="" asp-controller="Hizmet" asp-action="Index">Hizmet Yönetimi</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link text-primary fw-semibold" asp-area="" asp-controller="Veteriner" asp-action="Index">Veteriner Yönetimi</a>
+                                    <a class="nav-link fw-semibold" style="color: var(--vet-primary-dark);" asp-area="" asp-controller="Veteriner" asp-action="Index">Veteriner Yönetimi</a>
                                 </li>
                             }
                         }
@@ -54,10 +63,10 @@
                         else
                         {
                             <li class="nav-item me-2">
-                                <a class="btn btn-outline-primary btn-sm" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+                                <a class="btn btn-vet-outline btn-sm" asp-controller="Account" asp-action="Login">Giriş Yap</a>
                             </li>
                             <li class="nav-item">
-                                <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">Kayıt Ol</a>
+                                <a class="btn btn-vet-primary btn-sm" asp-controller="Account" asp-action="Register">Kayıt Ol</a>
                             </li>
                         }
                     </ul>
@@ -85,7 +94,7 @@
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
+    <footer class="footer text-muted vet-footer">
         <div class="container">
             &copy; 2026 - PatiDost Veteriner Kliniği - <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
         </div>
