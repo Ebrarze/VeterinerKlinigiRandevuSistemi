@@ -4,65 +4,85 @@
     ViewData["Title"] = "Aşı Takvimim";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Aşı Takvimim</h2>
-    <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-outline-secondary">Evcil Hayvanlarıma Dön</a>
+<div class="p-4 mb-4 vet-hero shadow-sm d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+        <span class="badge vet-badge-soft rounded-pill px-3 py-2 mb-2">Koruyucu Sağlık Takibi</span>
+        <h2 class="fw-bold mb-1" style="color: var(--vet-text);">Aşı Takvimim</h2>
+        <p class="text-muted mb-0">Evcil hayvanlarınızın tamamlanan ve yaklaşan aşı dozlarını tek ekrandan takip edin.</p>
+    </div>
+    <div>
+        <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-vet-outline px-4">Evcil Hayvanlarıma Dön</a>
+    </div>
 </div>
 
-<form method="get" asp-action="Index" class="row g-2 mb-4">
-    <div class="col-md-5">
-        <input type="text" name="hayvanAdi" value="@ViewBag.ArananHayvan" class="form-control" placeholder="Evcil hayvan adına göre filtrele..." />
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-primary">Filtrele</button>
-        <a asp-action="Index" class="btn btn-outline-secondary">Temizle</a>
-    </div>
-</form>
+<div class="vet-info-card p-3 p-md-4 mb-4 shadow-sm">
+    <form method="get" asp-action="Index" class="row g-2 align-items-center">
+        <div class="col-md-6">
+            <input type="text" name="hayvanAdi" value="@ViewBag.ArananHayvan" class="form-control"
+                   placeholder="Evcil hayvan adına göre filtrele..." />
+        </div>
+        <div class="col-auto d-flex gap-2">
+            <button type="submit" class="btn btn-vet-primary px-4">Filtrele</button>
+            <a asp-action="Index" class="btn btn-vet-outline px-3">Temizle</a>
+        </div>
+    </form>
+</div>
 
 @if (!Model.Any())
 {
-    <div class="alert alert-info">
-        Kriterlere uygun aşı kaydı bulunamadı.
+    <div class="vet-info-card p-5 text-center shadow-sm">
+        <h5 class="fw-bold mb-2">Kriterlere uygun aşı kaydı bulunamadı</h5>
+        <p class="text-muted mb-0">Veteriner hekiminiz aşı kaydı oluşturduğunda veya filtreyi temizlediğinizde kayıtlar burada listelenir.</p>
     </div>
 }
 else
 {
-    <table class="table table-bordered table-hover align-middle">
-        <thead class="table-dark">
-            <tr>
-                <th>Evcil Hayvan</th>
-                <th>Aşı Adı</th>
-                <th>Yapıldığı Tarih</th>
-                <th>Sonraki Doz Tarihi</th>
-                <th>Durum</th>
-                <th>Notlar</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model)
-            {
-                <tr>
-                    <td><strong>@item.EvcilHayvanAdi</strong></td>
-                    <td>@item.AsiAdi</td>
-                    <td>@item.YapildigiTarih.ToString("dd.MM.yyyy")</td>
-                    <td>@(item.SonrakiDozTarihi.HasValue ? item.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy") : "-")</td>
-                    <td>
-                        @if (item.YaklasanMi)
-                        {
-                            <span class="badge bg-warning text-dark">Yaklaşan Doz</span>
-                        }
-                        else if (item.SonrakiDozTarihi.HasValue)
-                        {
-                            <span class="badge bg-danger">Tarihi Geçti</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-success">Tamamlandı</span>
-                        }
-                    </td>
-                    <td>@(string.IsNullOrWhiteSpace(item.Notlar) ? "-" : item.Notlar)</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="vet-info-card p-3 p-md-4 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead style="background-color: var(--vet-mint); color: var(--vet-primary-dark);">
+                    <tr>
+                        <th class="border-0 rounded-start">Evcil Hayvan</th>
+                        <th class="border-0">Aşı Adı</th>
+                        <th class="border-0">Yapıldığı Tarih</th>
+                        <th class="border-0">Sonraki Doz Tarihi</th>
+                        <th class="border-0">Durum</th>
+                        <th class="border-0 rounded-end">Notlar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><strong>@item.EvcilHayvanAdi</strong></td>
+                            <td>@item.AsiAdi</td>
+                            <td>@item.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                            <td>@(item.SonrakiDozTarihi.HasValue ? item.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy") : "-")</td>
+                            <td>
+                                @if (item.YaklasanMi)
+                                {
+                                    <span class="badge rounded-pill px-3 py-2" style="background-color: var(--vet-butter); color: #8a6418; border: 1px solid #ebd79c;">
+                                        Yaklaşan Doz
+                                    </span>
+                                }
+                                else if (item.SonrakiDozTarihi.HasValue)
+                                {
+                                    <span class="badge rounded-pill px-3 py-2" style="background-color: var(--vet-peach); color: #9c4a32; border: 1px solid #ecc6b8;">
+                                        Tarihi Geçti
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill px-3 py-2" style="background-color: var(--vet-mint); color: var(--vet-primary-dark); border: 1px solid #bfe0d5;">
+                                        Tamamlandı
+                                    </span>
+                                }
+                            </td>
+                            <td class="text-muted small">@(string.IsNullOrWhiteSpace(item.Notlar) ? "-" : item.Notlar)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
 }
