@@ -37,6 +37,12 @@
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-controller="EvcilHayvan" asp-action="Index">Evcil Hayvanlarım</a>
                             </li>
+                            @if (User.IsInRole(VeterinerKlinigi.Web.Data.Roller.Veteriner))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link fw-semibold" style="color: var(--vet-primary-dark);" asp-area="" asp-controller="HekimPanel" asp-action="Index">Hekim Paneli</a>
+                                </li>
+                            }
                             @if (User.IsInRole(VeterinerKlinigi.Web.Data.Roller.Admin))
                             {
                                 <li class="nav-item">
@@ -44,6 +50,9 @@
                                 </li>
                                 <li class="nav-item">
                                     <a class="nav-link fw-semibold" style="color: var(--vet-primary-dark);" asp-area="" asp-controller="Veteriner" asp-action="Index">Veteriner Yönetimi</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link fw-semibold" style="color: var(--vet-primary-dark);" asp-area="" asp-controller="HekimPanel" asp-action="Index">Randevu Yönetimi</a>
                                 </li>
                             }
                         }

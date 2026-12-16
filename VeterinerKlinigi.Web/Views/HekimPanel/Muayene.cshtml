@@ -1,0 +1,132 @@
+@model VeterinerKlinigi.Web.Models.ViewModels.MuayeneViewModel
+
+@{
+    ViewData["Title"] = "Muayene ve Aşı Kaydı";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Muayene ve Aşı Kaydı</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary">Panele Dön</a>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <strong>Evcil Hayvan:</strong> @Model.EvcilHayvanAdi (@Model.EvcilHayvanTurIrk)<br />
+                <strong>Sahibi:</strong> @Model.SahipAdSoyad
+            </div>
+            <div class="col-md-4">
+                <strong>Hizmet:</strong> @Model.HizmetAdi<br />
+                <strong>Hekim:</strong> @Model.VeterinerAdi
+            </div>
+            <div class="col-md-4">
+                <strong>Tarih / Saat:</strong> @Model.RandevuTarihi.ToString("dd.MM.yyyy") - @Model.BaslangicSaati.ToString(@"hh\:mm")<br />
+                <strong>Durum:</strong> <span class="badge bg-info text-dark">@Model.Durum</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header" style="background-color: var(--vet-mint);">
+                <h5 class="mb-0">Muayene Notu &amp; Yeni Aşı Ekle</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="Muayene" asp-route-id="@Model.RandevuId" method="post">
+                    <input type="hidden" asp-for="RandevuId" />
+                    <input type="hidden" asp-for="EvcilHayvanId" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="MuayeneNotu" class="form-label fw-semibold"></label>
+                        <textarea asp-for="MuayeneNotu" class="form-control" rows="4" placeholder="Muayene bulguları, tanı ve öneriler..."></textarea>
+                        <span asp-validation-for="MuayeneNotu" class="text-danger"></span>
+                    </div>
+
+                    <hr />
+                    <h6 class="text-muted mb-3">Yapıldıysa Aşı Kaydı Ekle (İsteğe Bağlı)</h6>
+
+                    <div class="mb-3">
+                        <label asp-for="YeniAsiAdi" class="form-label"></label>
+                        <input asp-for="YeniAsiAdi" class="form-control" placeholder="Örn: Kuduz Aşısı, Karma Aşı" />
+                        <span asp-validation-for="YeniAsiAdi" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="YeniAsiYapildigiTarih" class="form-label"></label>
+                            <input asp-for="YeniAsiYapildigiTarih" type="date" class="form-control" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="YeniAsiSonrakiDozTarihi" class="form-label"></label>
+                            <input asp-for="YeniAsiSonrakiDozTarihi" type="date" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="YeniAsiNotlar" class="form-label"></label>
+                        <input asp-for="YeniAsiNotlar" class="form-control" placeholder="Aşı markası / seri notu" />
+                    </div>
+
+                    <button type="submit" class="btn btn-vet-primary w-100">Kaydet ve Randevuyu Tamamla</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header" style="background-color: var(--vet-peach);">
+                <h5 class="mb-0">@Model.EvcilHayvanAdi — Aşı Geçmişi</h5>
+            </div>
+            <div class="card-body">
+                @if (!Model.MevcutAsilar.Any())
+                {
+                    <p class="text-muted mb-0">Bu evcil hayvan için henüz aşı kaydı bulunmuyor.</p>
+                }
+                else
+                {
+                    <table class="table table-sm table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Aşı</th>
+                                <th>Tarih</th>
+                                <th>Sonraki Doz</th>
+                                <th class="text-end">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var asi in Model.MevcutAsilar)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@asi.AsiAdi</strong>
+                                        @if (!string.IsNullOrWhiteSpace(asi.Notlar))
+                                        {
+                                            <br /><small class="text-muted">@asi.Notlar</small>
+                                        }
+                                    </td>
+                                    <td>@asi.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                                    <td>@(asi.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "-")</td>
+                                    <td class="text-end">
+                                        <a asp-action="AsiDuzenle" asp-route-id="@asi.Id" asp-route-randevuId="@Model.RandevuId" class="btn btn-sm btn-outline-warning">Düzenle</a>
+                                        <form asp-action="AsiSil" asp-route-id="@asi.Id" asp-route-randevuId="@Model.RandevuId" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bu aşı kaydını silmek istediğinize emin misiniz?');">Sil</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
