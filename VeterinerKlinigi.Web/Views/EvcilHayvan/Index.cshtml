@@ -1,0 +1,72 @@
+@model IEnumerable<VeterinerKlinigi.Web.Models.Entities.EvcilHayvan>
+
+@{
+    ViewData["Title"] = "Evcil Hayvanlarım";
+}
+
+<div class="p-4 mb-4 vet-hero shadow-sm d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+        <span class="badge vet-badge-soft rounded-pill px-3 py-2 mb-2">Dostlarım &amp; Sağlık Kayıtları</span>
+        <h2 class="fw-bold mb-1" style="color: var(--vet-text);">Evcil Hayvanlarım</h2>
+        <p class="text-muted mb-0">Kayıtlı evcil hayvanlarınızın bilgilerini düzenleyebilir, aşı takvimlerini ve randevularını yönetebilirsiniz.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="AsiTakvimi" asp-action="Index" class="btn btn-vet-outline px-3">Aşı Takvimim</a>
+        <a asp-action="Create" class="btn btn-vet-primary px-4 shadow-sm">+ Yeni Evcil Hayvan Ekle</a>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="vet-info-card p-5 text-center shadow-sm">
+        <h5 class="fw-bold mb-2">Henüz kayıtlı bir evcil hayvanınız bulunmuyor</h5>
+        <p class="text-muted mb-4">Sağ üstteki butonu kullanarak minik dostunuzu profilinize ekleyebilirsiniz.</p>
+        <a asp-action="Create" class="btn btn-vet-primary px-4">+ İlk Dostunu Ekle</a>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col">
+                <div class="card h-100 vet-service-card shadow-sm">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <span class="badge rounded-pill vet-pill-duration px-3 py-1 mb-2">@item.Tur</span>
+                                <h4 class="fw-bold mb-0" style="color: var(--vet-text);">@item.Ad</h4>
+                            </div>
+                            <span class="badge rounded-pill vet-pill-price px-3 py-2">@item.Kilo.ToString("N2") kg</span>
+                        </div>
+
+                        <div class="p-3 rounded-3 mb-3 small" style="background-color: var(--vet-bg); border: 1px solid var(--vet-border);">
+                            <div class="mb-1"><strong>Irk:</strong> @(string.IsNullOrWhiteSpace(item.Irk) ? "Belirtilmedi" : item.Irk)</div>
+                            <div><strong>Doğum Tarihi:</strong> @item.DogumTarihi.ToString("dd.MM.yyyy")</div>
+                        </div>
+
+                        <div class="mt-auto pt-3 border-top d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                            <a asp-controller="AsiTakvimi" asp-action="Index" asp-route-hayvanAdi="@item.Ad"
+                               class="btn btn-sm rounded-pill px-3"
+                               style="background-color: var(--vet-mint); color: var(--vet-primary-dark); font-weight: 600;">
+                                Aşılar
+                            </a>
+                            <div class="d-flex gap-1">
+                                <a asp-action="Edit" asp-route-id="@item.Id"
+                                   class="btn btn-sm rounded-pill px-3"
+                                   style="background-color: var(--vet-butter); color: #8a6418; font-weight: 600;">
+                                    Düzenle
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@item.Id"
+                                   class="btn btn-sm rounded-pill px-3"
+                                   style="background-color: var(--vet-peach); color: #9c4a32; font-weight: 600;">
+                                    Sil
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

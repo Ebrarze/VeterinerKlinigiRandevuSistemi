@@ -1,0 +1,253 @@
+@model VeterinerKlinigi.Web.Models.DTOs.RandevuOlusturDto
+
+@{
+    ViewData["Title"] = "Yeni Randevu Al";
+    int hayvanSayisi = ViewBag.HayvanSayisi ?? 0;
+}
+
+<style>
+    .vet-slot-btn {
+        background-color: #ffffff;
+        border: 1.5px solid var(--vet-border);
+        color: var(--vet-text);
+        border-radius: 0.75rem;
+        padding: 0.55rem 0.9rem;
+        font-weight: 600;
+        transition: all 0.15s ease;
+        cursor: pointer;
+    }
+
+    .vet-slot-btn:hover {
+        background-color: var(--vet-mint);
+        border-color: var(--vet-primary);
+        color: var(--vet-primary-dark);
+    }
+
+    .vet-slot-btn.active {
+        background-color: var(--vet-primary);
+        border-color: var(--vet-primary-dark);
+        color: #ffffff;
+        box-shadow: 0 4px 10px rgba(79, 157, 139, 0.28);
+    }
+
+    .vet-doctor-box {
+        background-color: #ffffff;
+        border: 1px solid var(--vet-border);
+        border-left: 4px solid var(--vet-primary);
+        border-radius: 1rem;
+    }
+</style>
+
+<div class="p-4 mb-4 vet-hero shadow-sm">
+    <span class="badge vet-badge-soft rounded-pill px-3 py-2 mb-2">Akıllı Randevu Planlayıcı</span>
+    <h2 class="fw-bold mb-1" style="color: var(--vet-text);">Yeni Randevu Oluştur</h2>
+    <p class="text-muted mb-0">Evcil hayvanınızı, hizmeti ve tarihi seçin; sistem uygun veteriner hekim ve saatleri anında listelesin.</p>
+</div>
+
+@if (hayvanSayisi == 0)
+{
+    <div class="vet-info-card p-4 text-center shadow-sm">
+        <h5 class="fw-bold mb-2">Önce Evcil Hayvanınızı Kaydetmelisiniz</h5>
+        <p class="text-muted mb-3">Randevu alabilmek için profilinizde en az bir evcil hayvan kaydı bulunmalıdır.</p>
+        <a asp-controller="EvcilHayvan" asp-action="Create" class="btn btn-vet-primary px-4">Evcil Hayvan Ekle</a>
+    </div>
+}
+else
+{
+    <form asp-action="Create" method="post" id="randevuForm">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <input type="hidden" asp-for="VeterinerId" id="VeterinerId" />
+        <input type="hidden" asp-for="BaslangicSaati" id="BaslangicSaati"
+               value="@(Model.BaslangicSaati == TimeSpan.Zero ? "" : Model.BaslangicSaati.ToString())" />
+
+        <div class="row g-4">
+            <!-- Sol Panel: Seçim Formu -->
+            <div class="col-lg-5">
+                <div class="vet-info-card p-4 shadow-sm h-100">
+                    <h5 class="fw-bold mb-3 pb-2 border-bottom">1. Randevu Bilgileri</h5>
+
+                    <div class="mb-3">
+                        <label asp-for="EvcilHayvanId" class="form-label fw-semibold">Evcil Hayvanınız</label>
+                        <select asp-for="EvcilHayvanId" asp-items="ViewBag.EvcilHayvanlar" class="form-select">
+                            <option value="">-- Dostunuzu Seçin --</option>
+                        </select>
+                        <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="HizmetId" class="form-label fw-semibold">Alınacak Hizmet</label>
+                        <select asp-for="HizmetId" asp-items="ViewBag.Hizmetler" class="form-select" id="HizmetId">
+                            <option value="">-- Hizmet Seçin --</option>
+                        </select>
+                        <span asp-validation-for="HizmetId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="RandevuTarihi" class="form-label fw-semibold">Randevu Tarihi</label>
+                        <input asp-for="RandevuTarihi" type="date" class="form-control" id="RandevuTarihi"
+                               min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="RandevuTarihi" class="text-danger small"></span>
+                    </div>
+
+                    <div id="secimOzeti" class="p-3 rounded-3 mb-4 d-none"
+                         style="background-color: var(--vet-mint); border: 1px solid #cbe4dc;">
+                        <div class="small fw-bold" style="color: var(--vet-primary-dark);">Seçilen Randevu Slotu</div>
+                        <div id="secimOzetiMetin" class="small mt-1"></div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-vet-primary flex-grow-1 py-2 fw-semibold">
+                            Randevuyu Onayla
+                        </button>
+                        <a asp-action="Index" class="btn btn-vet-outline py-2">Vazgeç</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sağ Panel: jQuery AJAX ile Gelen Uygun Hekim & Saatler -->
+            <div class="col-lg-7">
+                <div class="vet-info-card p-4 shadow-sm h-100" style="background-color: rgba(255,255,255,0.95);">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                        <h5 class="fw-bold mb-0">2. Uygun Hekim ve Saat Seçimi</h5>
+                        <span class="badge rounded-pill vet-pill-duration">Canlı Müsaitlik</span>
+                    </div>
+
+                    <span asp-validation-for="BaslangicSaati" class="text-danger small d-block mb-2"></span>
+
+                    <div id="slotYukleniyor" class="text-center py-5 d-none">
+                        <div class="spinner-border" style="color: var(--vet-primary);" role="status"></div>
+                        <p class="text-muted small mt-2 mb-0">Uygun hekim ve saatler sorgulanıyor...</p>
+                    </div>
+
+                    <div id="slotBilgiKutusu" class="p-4 rounded-3 text-center"
+                         style="background-color: var(--vet-lavender);">
+                        <p class="mb-0 small">
+                            Müsait randevu saatlerini görmek için sol taraftan <strong>hizmet</strong> ve <strong>tarih</strong> seçiniz.
+                        </p>
+                    </div>
+
+                    <div id="slotListesi" class="d-flex flex-column gap-3"></div>
+                </div>
+            </div>
+        </div>
+    </form>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(document).ready(function () {
+            function uygunSaatleriYukle() {
+                const hizmetId = $('#HizmetId').val();
+                const tarih = $('#RandevuTarihi').val();
+
+                // Yeni sorguda önceki seçimi sıfırla
+                $('#VeterinerId').val('');
+                $('#BaslangicSaati').val('');
+                $('#secimOzeti').addClass('d-none');
+                $('#slotListesi').empty();
+
+                if (!hizmetId || !tarih) {
+                    $('#slotBilgiKutusu')
+                        .removeClass('d-none')
+                        .css('background-color', 'var(--vet-lavender)')
+                        .html('<p class="mb-0 small">Müsait randevu saatlerini görmek için sol taraftan <strong>hizmet</strong> ve <strong>tarih</strong> seçiniz.</p>');
+                    return;
+                }
+
+                $('#slotBilgiKutusu').addClass('d-none');
+                $('#slotYukleniyor').removeClass('d-none');
+
+                $.getJSON('/api/randevu/uygun-saatler', { hizmetId: hizmetId, tarih: tarih })
+                    .done(function (data) {
+                        $('#slotYukleniyor').addClass('d-none');
+
+                        if (!data || data.length === 0) {
+                            $('#slotBilgiKutusu')
+                                .removeClass('d-none')
+                                .css('background-color', 'var(--vet-peach)')
+                                .html('<p class="mb-0 small fw-semibold">Seçilen tarih ve hizmet için uygun hekim veya boş saat bulunamadı. Lütfen farklı bir tarih deneyin.</p>');
+                            return;
+                        }
+
+                        // Hekime göre grupla
+                        const gruplar = {};
+                        data.forEach(function (item) {
+                            if (!gruplar[item.veterinerId]) {
+                                gruplar[item.veterinerId] = {
+                                    adSoyad: item.veterinerAdSoyad,
+                                    uzmanlik: item.uzmanlikAlani,
+                                    saatler: []
+                                };
+                            }
+                            gruplar[item.veterinerId].saatler.push(item);
+                        });
+
+                        Object.keys(gruplar).forEach(function (vetId) {
+                            const grup = gruplar[vetId];
+                            let butonlarHtml = '';
+
+                            grup.saatler.forEach(function (slot) {
+                                const baslangicKisa = slot.baslangicSaati.substring(0, 5);
+                                const bitisKisa = slot.bitisSaati.substring(0, 5);
+                                butonlarHtml += `
+                                    <button type="button"
+                                            class="vet-slot-btn"
+                                            data-vet-id="${slot.veterinerId}"
+                                            data-vet-ad="${grup.adSoyad}"
+                                            data-saat="${slot.baslangicSaati}"
+                                            data-aralik="${baslangicKisa} - ${bitisKisa}">
+                                        ${baslangicKisa}
+                                    </button>`;
+                            });
+
+                            const kartHtml = `
+                                <div class="vet-doctor-box p-3 shadow-sm">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <div>
+                                            <div class="fw-bold">${grup.adSoyad}</div>
+                                            <div class="small text-muted">${grup.uzmanlik}</div>
+                                        </div>
+                                        <span class="badge rounded-pill vet-badge-soft">${grup.saatler.length} boş saat</span>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2 mt-2">
+                                        ${butonlarHtml}
+                                    </div>
+                                </div>`;
+
+                            $('#slotListesi').append(kartHtml);
+                        });
+                    })
+                    .fail(function () {
+                        $('#slotYukleniyor').addClass('d-none');
+                        $('#slotBilgiKutusu')
+                            .removeClass('d-none')
+                            .css('background-color', 'var(--vet-peach)')
+                            .html('<p class="mb-0 small text-danger">Uygun saatler alınırken bir hata oluştu. Lütfen tekrar deneyin.</p>');
+                    });
+            }
+
+            $('#HizmetId, #RandevuTarihi').on('change', uygunSaatleriYukle);
+
+            $(document).on('click', '.vet-slot-btn', function () {
+                $('.vet-slot-btn').removeClass('active');
+                $(this).addClass('active');
+
+                const vetId = $(this).data('vet-id');
+                const vetAd = $(this).data('vet-ad');
+                const saat = $(this).data('saat');
+                const aralik = $(this).data('aralik');
+
+                $('#VeterinerId').val(vetId);
+                $('#BaslangicSaati').val(saat);
+
+                $('#secimOzetiMetin').html(`<strong>${vetAd}</strong> — Saat: <strong>${aralik}</strong>`);
+                $('#secimOzeti').removeClass('d-none');
+            });
+
+            if ($('#HizmetId').val() && $('#RandevuTarihi').val()) {
+                uygunSaatleriYukle();
+            }
+        });
+    </script>
+}

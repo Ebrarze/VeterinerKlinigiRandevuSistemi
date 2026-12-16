@@ -1,0 +1,127 @@
+@model IEnumerable<VeterinerKlinigi.Web.Models.Entities.Randevu>
+@using VeterinerKlinigi.Web.Models.Entities
+
+@{
+    ViewData["Title"] = "Randevularım";
+    var liste = Model.ToList();
+    var bekleyenSayisi = liste.Count(r => r.Durum == RandevuDurumu.Bekliyor);
+    var onayliSayisi = liste.Count(r => r.Durum == RandevuDurumu.Onaylandi);
+    var tamamlananSayisi = liste.Count(r => r.Durum == RandevuDurumu.Tamamlandi);
+}
+
+<div class="p-4 mb-4 vet-hero shadow-sm d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+        <span class="badge vet-badge-soft rounded-pill px-3 py-2 mb-2">Klinik Randevu Takibi</span>
+        <h2 class="fw-bold mb-1" style="color: var(--vet-text);">Randevularım</h2>
+        <p class="text-muted mb-0">Minik dostlarınızın geçmiş ve yaklaşan muayene randevularını buradan yönetebilirsiniz.</p>
+    </div>
+    <div>
+        <a asp-action="Create" class="btn btn-vet-primary btn-lg px-4 shadow-sm">+ Yeni Randevu Al</a>
+    </div>
+</div>
+
+<!-- Pastel Durum Özet Kartları -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="p-3 vet-step-card shadow-sm d-flex justify-content-between align-items-center" style="background-color: var(--vet-butter);">
+            <div>
+                <div class="small text-muted fw-semibold">Onay Bekleyen</div>
+                <div class="fs-4 fw-bold" style="color: #8a6418;">@bekleyenSayisi</div>
+            </div>
+            <span class="badge rounded-pill bg-white text-dark px-3 py-2 border">Bekliyor</span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="p-3 vet-step-card vet-step-1 shadow-sm d-flex justify-content-between align-items-center">
+            <div>
+                <div class="small text-muted fw-semibold">Planlanan Randevular</div>
+                <div class="fs-4 fw-bold" style="color: var(--vet-primary-dark);">@onayliSayisi</div>
+            </div>
+            <span class="badge rounded-pill bg-white text-dark px-3 py-2 border">Onaylandı</span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="p-3 vet-step-card vet-step-3 shadow-sm d-flex justify-content-between align-items-center">
+            <div>
+                <div class="small text-muted fw-semibold">Tamamlanan Muayeneler</div>
+                <div class="fs-4 fw-bold" style="color: #5b5194;">@tamamlananSayisi</div>
+            </div>
+            <span class="badge rounded-pill bg-white text-dark px-3 py-2 border">Tamamlandı</span>
+        </div>
+    </div>
+</div>
+
+@if (!liste.Any())
+{
+    <div class="vet-info-card p-5 text-center shadow-sm">
+        <h5 class="fw-bold mb-2">Henüz kayıtlı bir randevunuz bulunmuyor</h5>
+        <p class="text-muted mb-4">Hizmet ve tarih seçerek uygun veteriner hekimlerimizden hemen randevu oluşturabilirsiniz.</p>
+        <a asp-action="Create" class="btn btn-vet-primary px-4">İlk Randevunu Al</a>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 g-4">
+        @foreach (var item in liste)
+        {
+            var (durumMetni, durumStil) = item.Durum switch
+            {
+                RandevuDurumu.Bekliyor => ("Bekliyor", "background-color: var(--vet-butter); color: #8a6418; border: 1px solid #ebd79c;"),
+                RandevuDurumu.Onaylandi => ("Onaylandı", "background-color: var(--vet-mint); color: var(--vet-primary-dark); border: 1px solid #bfe0d5;"),
+                RandevuDurumu.Tamamlandi => ("Tamamlandı", "background-color: var(--vet-lavender); color: #5b5194; border: 1px solid #d5cef2;"),
+                RandevuDurumu.Reddedildi => ("Reddedildi", "background-color: var(--vet-peach); color: #9c4a32; border: 1px solid #ecc6b8;"),
+                RandevuDurumu.IptalEdildi => ("İptal Edildi", "background-color: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1;"),
+                _ => (item.Durum.ToString(), "")
+            };
+
+            <div class="col">
+                <div class="card h-100 vet-service-card shadow-sm">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <span class="badge rounded-pill px-3 py-2 mb-2" style="@durumStil font-weight: 600;">
+                                    @durumMetni
+                                </span>
+                                <h5 class="fw-bold mb-0">@item.Hizmet?.Ad</h5>
+                            </div>
+                            <span class="badge rounded-pill vet-pill-price px-3 py-2">@item.Ucret.ToString("N2") TL</span>
+                        </div>
+
+                        <div class="p-3 rounded-3 mb-3 small" style="background-color: var(--vet-bg); border: 1px solid var(--vet-border);">
+                            <div class="mb-1"><strong>Evcil Hayvan:</strong> @item.EvcilHayvan?.Ad (@item.EvcilHayvan?.Tur)</div>
+                            <div class="mb-1"><strong>Veteriner Hekim:</strong> @item.Veteriner?.AdSoyad</div>
+                            <div class="mb-1"><strong>Tarih:</strong> @item.RandevuTarihi.ToString("dd.MM.yyyy")</div>
+                            <div>
+                                <strong>Saat:</strong>
+                                <span class="badge vet-pill-duration ms-1">
+                                    @item.BaslangicSaati.ToString(@"hh\:mm") - @item.BitisSaati.ToString(@"hh\:mm")
+                                </span>
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(item.MuayeneNotu))
+                        {
+                            <div class="p-3 rounded-3 mb-3 small" style="background-color: var(--vet-lavender);">
+                                <strong>Hekim Muayene Notu:</strong> @item.MuayeneNotu
+                            </div>
+                        }
+
+                        <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+                            <span class="text-muted small">Süre: @item.SureDakika dk</span>
+
+                            @if (item.Durum == RandevuDurumu.Bekliyor || item.Durum == RandevuDurumu.Onaylandi)
+                            {
+                                <form asp-action="IptalEt" asp-route-id="@item.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Bu randevuyu iptal etmek istediğinize emin misiniz?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                                        Randevuyu İptal Et
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

@@ -136,6 +136,38 @@ body {
   border-top: 1px solid var(--vet-border);
 }
 
+.vet-table-card {
+  background-color: rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--vet-border);
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.vet-table-head th {
+  background-color: var(--vet-mint) !important;
+  color: var(--vet-primary-dark) !important;
+  border-bottom: 1px solid var(--vet-border);
+  font-weight: 600;
+}
+
+.vet-badge-mint {
+  background-color: var(--vet-mint);
+  color: var(--vet-primary-dark);
+  border: 1px solid #cbe4dc;
+}
+
+.vet-badge-peach {
+  background-color: var(--vet-peach);
+  color: #9c4a32;
+  border: 1px solid #f5d2c1;
+}
+
+.vet-badge-lavender {
+  background-color: var(--vet-lavender);
+  color: #4f4685;
+  border: 1px solid #d7d1f2;
+}
+
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
   color: var(--bs-secondary-color);
   text-align: end;

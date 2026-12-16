@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Web.Data;
 using VeterinerKlinigi.Web.Models.Entities;
+using VeterinerKlinigi.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +30,9 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<IAsiService, AsiService>();
+builder.Services.AddScoped<IRandevuService, RandevuService>();
+
 
 var app = builder.Build();
 
