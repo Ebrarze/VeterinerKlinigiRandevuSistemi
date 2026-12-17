@@ -76,5 +76,85 @@ public static class DbInitializer
             );
             await context.SaveChangesAsync();
         }
+
+        // 5. Örnek veteriner hekimler, hizmet eşleşmeleri ve çalışma saatleri
+        if (!context.Veterinerler.Any())
+        {
+            var tumHizmetler = context.Hizmetler.ToList();
+
+            var ornekHekimler = new (string Email, string AdSoyad, string Uzmanlik, string Telefon, string[] HizmetAdlari, DayOfWeek[] Gunler)[]
+            {
+                (
+                    "ahmet@patidost.com",
+                    "Dr. Ahmet Turan",
+                    "Küçük Hayvan & İç Hastalıkları",
+                    "0555 111 22 33",
+                    ["Genel Muayene", "Kontrol Muayenesi", "Aşı Uygulaması", "İç / Dış Parazit Uygulaması", "Tıraş ve Bakım"],
+                    [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday]
+                ),
+                (
+                    "cansu@patidost.com",
+                    "Dr. Cansu Şaşmaz",
+                    "Cerrahi & Ağız Sağlığı",
+                    "0555 444 55 66",
+                    ["Genel Muayene", "Diş Temizliği", "Kısırlaştırma"],
+                    [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday]
+                )
+            };
+
+            foreach (var h in ornekHekimler)
+            {
+                var vetUser = await userManager.FindByEmailAsync(h.Email);
+                if (vetUser == null)
+                {
+                    vetUser = new ApplicationUser
+                    {
+                        UserName = h.Email,
+                        Email = h.Email,
+                        AdSoyad = h.AdSoyad,
+                        PhoneNumber = h.Telefon,
+                        EmailConfirmed = true
+                    };
+
+                    var res = await userManager.CreateAsync(vetUser, "sau");
+                    if (!res.Succeeded) continue;
+
+                    await userManager.AddToRoleAsync(vetUser, Roller.Veteriner);
+                }
+
+                var veteriner = new Veteriner
+                {
+                    ApplicationUserId = vetUser.Id,
+                    AdSoyad = h.AdSoyad,
+                    UzmanlikAlani = h.Uzmanlik,
+                    Telefon = h.Telefon,
+                    AktifMi = true
+                };
+
+                foreach (var hizmetAd in h.HizmetAdlari)
+                {
+                    var hizmet = tumHizmetler.FirstOrDefault(x => x.Ad == hizmetAd);
+                    if (hizmet != null)
+                    {
+                        veteriner.VeterinerHizmetler.Add(new VeterinerHizmet { HizmetId = hizmet.Id });
+                    }
+                }
+
+                foreach (var gun in h.Gunler)
+                {
+                    veteriner.CalismaSaatleri.Add(new CalismaSaati
+                    {
+                        Gun = gun,
+                        BaslangicSaati = new TimeSpan(9, 0, 0),
+                        BitisSaati = new TimeSpan(18, 0, 0),
+                        MusaitMi = true
+                    });
+                }
+
+                context.Veterinerler.Add(veteriner);
+            }
+
+            await context.SaveChangesAsync();
+        }
     }
 }
