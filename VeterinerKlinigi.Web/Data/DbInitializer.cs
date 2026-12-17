@@ -97,6 +97,14 @@ public static class DbInitializer
                 "0555 444 55 66",
                 ["Genel Muayene", "Diş Temizliği", "Kısırlaştırma"],
                 [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday]
+            ),
+            (
+                "elif@patidost.com",
+                "Dr. Elif Kaya",
+                "Egzotik Hayvan & Dermatoloji",
+                "0555 333 44 55",
+                ["Genel Muayene", "Kontrol Muayenesi", "Aşı Uygulaması", "İç / Dış Parazit Uygulaması", "Tıraş ve Bakım"],
+                [DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday]
             )
         };
 
@@ -157,113 +165,156 @@ public static class DbInitializer
 
         await context.SaveChangesAsync();
 
-        // 6. Örnek üye, evcil hayvanlar, aşı kayıtları ve randevular (tek tek kontrol edilir)
-        const string ornekUyeEmail = "uye@patidost.com";
-        var ornekUye = await userManager.FindByEmailAsync(ornekUyeEmail);
-        if (ornekUye == null)
+        // 6. 1 yıllık gerçekçi müşteri, evcil hayvan, aşı ve randevu verileri (tek tek kontrol edilir)
+        var ornekUyeler = new (string Email, string AdSoyad, string Telefon, (string Ad, string Tur, string Irk, int Yas, decimal Kilo)[] Hayvanlar)[]
         {
-            ornekUye = new ApplicationUser
-            {
-                UserName = ornekUyeEmail,
-                Email = ornekUyeEmail,
-                AdSoyad = "Ayşe Demir",
-                PhoneNumber = "0555 777 88 99",
-                EmailConfirmed = true
-            };
+            ("uye@patidost.com", "Ayşe Demir", "0555 777 88 99", [
+                ("Pamuk", "Kedi", "Tekir", 2, 4.2m),
+                ("Karabaş", "Köpek", "Golden Retriever", 3, 26.5m)
+            ]),
+            ("mehmet@patidost.com", "Mehmet Kaya", "0555 222 33 44", [
+                ("Tarçın", "Kedi", "British Shorthair", 4, 5.1m),
+                ("Limon", "Kuş", "Muhabbet Kuşu", 1, 0.2m)
+            ]),
+            ("zeynep@patidost.com", "Zeynep Yılmaz", "0555 666 77 88", [
+                ("Duman", "Kedi", "Scottish Fold", 3, 4.8m),
+                ("Pati", "Köpek", "Poodle", 2, 7.4m)
+            ]),
+            ("emre@patidost.com", "Emre Aydın", "0555 888 99 00", [
+                ("Boncuk", "Tavşan", "Hollanda Lop", 1, 1.8m),
+                ("Rex", "Köpek", "Alman Kurdu", 5, 32.0m)
+            ]),
+            ("selin@patidost.com", "Selin Arslan", "0555 999 00 11", [
+                ("Maviş", "Kedi", "Van Kedisi", 2, 3.9m)
+            ])
+        };
 
-            var uyeRes = await userManager.CreateAsync(ornekUye, "sau");
-            if (uyeRes.Succeeded)
+        var eklenenHayvanlar = new List<EvcilHayvan>();
+
+        foreach (var u in ornekUyeler)
+        {
+            var uye = await userManager.FindByEmailAsync(u.Email);
+            if (uye == null)
             {
-                await userManager.AddToRoleAsync(ornekUye, Roller.Uye);
+                uye = new ApplicationUser
+                {
+                    UserName = u.Email,
+                    Email = u.Email,
+                    AdSoyad = u.AdSoyad,
+                    PhoneNumber = u.Telefon,
+                    EmailConfirmed = true
+                };
+
+                var uyeRes = await userManager.CreateAsync(uye, "sau");
+                if (!uyeRes.Succeeded) continue;
+
+                await userManager.AddToRoleAsync(uye, Roller.Uye);
+            }
+
+            if (!context.EvcilHayvanlar.Any(e => e.SahipId == uye.Id))
+            {
+                foreach (var h in u.Hayvanlar)
+                {
+                    var hayvan = new EvcilHayvan
+                    {
+                        SahipId = uye.Id,
+                        Ad = h.Ad,
+                        Tur = h.Tur,
+                        Irk = h.Irk,
+                        DogumTarihi = DateTime.Today.AddYears(-h.Yas),
+                        Kilo = h.Kilo
+                    };
+                    context.EvcilHayvanlar.Add(hayvan);
+                    eklenenHayvanlar.Add(hayvan);
+                }
             }
         }
 
-        if (ornekUye != null && !context.EvcilHayvanlar.Any(e => e.SahipId == ornekUye.Id))
+        if (eklenenHayvanlar.Any())
         {
-            var pamuk = new EvcilHayvan
-            {
-                SahipId = ornekUye.Id,
-                Ad = "Pamuk",
-                Tur = "Kedi",
-                Irk = "Tekir",
-                DogumTarihi = DateTime.Today.AddYears(-2),
-                Kilo = 4.2m
-            };
-            var karabas = new EvcilHayvan
-            {
-                SahipId = ornekUye.Id,
-                Ad = "Karabaş",
-                Tur = "Köpek",
-                Irk = "Golden Retriever",
-                DogumTarihi = DateTime.Today.AddYears(-3),
-                Kilo = 26.5m
-            };
-
-            context.EvcilHayvanlar.AddRange(pamuk, karabas);
             await context.SaveChangesAsync();
 
-            context.AsiKayitlari.AddRange(
-                new AsiKaydi
-                {
-                    EvcilHayvanId = pamuk.Id,
-                    AsiAdi = "Kuduz Aşısı",
-                    YapildigiTarih = DateTime.Today.AddMonths(-11),
-                    SonrakiDozTarihi = DateTime.Today.AddMonths(1),
-                    Notlar = "Yıllık rutin doz"
-                },
-                new AsiKaydi
-                {
-                    EvcilHayvanId = pamuk.Id,
-                    AsiAdi = "Karma Aşı",
-                    YapildigiTarih = DateTime.Today.AddMonths(-6),
-                    SonrakiDozTarihi = DateTime.Today.AddMonths(6),
-                    Notlar = "Sorunsuz uygulandı"
-                },
-                new AsiKaydi
-                {
-                    EvcilHayvanId = karabas.Id,
-                    AsiAdi = "Karma Aşı (Köpek)",
-                    YapildigiTarih = DateTime.Today.AddMonths(-10),
-                    SonrakiDozTarihi = DateTime.Today.AddMonths(2),
-                    Notlar = "Genel durumu iyi"
-                }
-            );
-
-            var ahmetVet = context.Veterinerler.FirstOrDefault(v => v.AdSoyad == "Dr. Ahmet Turan");
-            var muayeneHizmet = tumHizmetler.FirstOrDefault(h => h.Ad == "Genel Muayene");
-            var asiHizmet = tumHizmetler.FirstOrDefault(h => h.Ad == "Aşı Uygulaması");
-
-            if (ahmetVet != null && muayeneHizmet != null && asiHizmet != null)
+            // Aşı kayıtları ekle
+            foreach (var hayvan in eklenenHayvanlar.Where(x => x.Tur is "Kedi" or "Köpek"))
             {
-                var yarin = DateTime.Today.AddDays(1);
-                if (yarin.DayOfWeek == DayOfWeek.Sunday) yarin = yarin.AddDays(1);
-
-                context.Randevular.AddRange(
-                    new Randevu
+                context.AsiKayitlari.AddRange(
+                    new AsiKaydi
                     {
-                        EvcilHayvanId = pamuk.Id,
-                        VeterinerId = ahmetVet.Id,
-                        HizmetId = muayeneHizmet.Id,
-                        RandevuTarihi = yarin,
-                        BaslangicSaati = new TimeSpan(10, 0, 0),
-                        BitisSaati = new TimeSpan(10, 0, 0).Add(TimeSpan.FromMinutes(muayeneHizmet.SureDakika)),
-                        SureDakika = muayeneHizmet.SureDakika,
-                        Ucret = muayeneHizmet.Ucret,
-                        Durum = RandevuDurumu.Bekliyor
+                        EvcilHayvanId = hayvan.Id,
+                        AsiAdi = "Kuduz Aşısı",
+                        YapildigiTarih = DateTime.Today.AddMonths(-11),
+                        SonrakiDozTarihi = DateTime.Today.AddMonths(1),
+                        Notlar = "Yıllık rutin doz"
                     },
-                    new Randevu
+                    new AsiKaydi
                     {
-                        EvcilHayvanId = karabas.Id,
-                        VeterinerId = ahmetVet.Id,
-                        HizmetId = asiHizmet.Id,
-                        RandevuTarihi = yarin,
-                        BaslangicSaati = new TimeSpan(11, 0, 0),
-                        BitisSaati = new TimeSpan(11, 0, 0).Add(TimeSpan.FromMinutes(asiHizmet.SureDakika)),
-                        SureDakika = asiHizmet.SureDakika,
-                        Ucret = asiHizmet.Ucret,
-                        Durum = RandevuDurumu.Onaylandi
+                        EvcilHayvanId = hayvan.Id,
+                        AsiAdi = hayvan.Tur == "Kedi" ? "Karma Aşı (Kedi)" : "Karma Aşı (Köpek)",
+                        YapildigiTarih = DateTime.Today.AddMonths(-5),
+                        SonrakiDozTarihi = DateTime.Today.AddMonths(7),
+                        Notlar = "Genel durumu sağlıklı"
                     }
                 );
+            }
+
+            var ahmetVet = context.Veterinerler.FirstOrDefault(v => v.AdSoyad == "Dr. Ahmet Turan");
+            var cansuVet = context.Veterinerler.FirstOrDefault(v => v.AdSoyad == "Dr. Cansu Şaşmaz");
+            var elifVet = context.Veterinerler.FirstOrDefault(v => v.AdSoyad == "Dr. Elif Kaya");
+
+            var genelMuayene = tumHizmetler.FirstOrDefault(h => h.Ad == "Genel Muayene");
+            var kontrolMuayene = tumHizmetler.FirstOrDefault(h => h.Ad == "Kontrol Muayenesi");
+            var asiUygulama = tumHizmetler.FirstOrDefault(h => h.Ad == "Aşı Uygulaması");
+            var parazit = tumHizmetler.FirstOrDefault(h => h.Ad == "İç / Dış Parazit Uygulaması");
+            var disTemizligi = tumHizmetler.FirstOrDefault(h => h.Ad == "Diş Temizliği");
+            var kisirlastirma = tumHizmetler.FirstOrDefault(h => h.Ad == "Kısırlaştırma");
+            var tirasBakim = tumHizmetler.FirstOrDefault(h => h.Ad == "Tıraş ve Bakım");
+
+            if (ahmetVet != null && cansuVet != null && elifVet != null &&
+                genelMuayene != null && asiUygulama != null && disTemizligi != null && kisirlastirma != null && tirasBakim != null)
+            {
+                DateTime IsGunu(DateTime d) => d.DayOfWeek == DayOfWeek.Sunday ? d.AddDays(1) : d;
+
+                void RandevuEkle(EvcilHayvan pet, Veteriner vet, Hizmet hiz, DateTime tarih, int saat, RandevuDurumu durum, string? not = null)
+                {
+                    var gun = IsGunu(tarih.Date);
+                    var bas = new TimeSpan(saat, 0, 0);
+                    context.Randevular.Add(new Randevu
+                    {
+                        EvcilHayvanId = pet.Id,
+                        VeterinerId = vet.Id,
+                        HizmetId = hiz.Id,
+                        RandevuTarihi = gun,
+                        BaslangicSaati = bas,
+                        BitisSaati = bas.Add(TimeSpan.FromMinutes(hiz.SureDakika)),
+                        SureDakika = hiz.SureDakika,
+                        Ucret = hiz.Ucret,
+                        Durum = durum,
+                        MuayeneNotu = not,
+                        OlusturulmaTarihi = gun.AddDays(-3)
+                    });
+                }
+
+                // Son 1 yıla yayılmış tamamlanmış geçmiş randevular (ciro ve geçmiş takibi için)
+                var p = eklenenHayvanlar;
+                RandevuEkle(p[0], ahmetVet, genelMuayene, DateTime.Today.AddMonths(-11), 10, RandevuDurumu.Tamamlandi, "Genel fiziksel muayene normal, iştah ve ateş iyi.");
+                RandevuEkle(p[1], cansuVet, kisirlastirma, DateTime.Today.AddMonths(-10), 11, RandevuDurumu.Tamamlandi, "Operasyon komplikasyonsuz tamamlandı.");
+                RandevuEkle(p[2], elifVet, tirasBakim, DateTime.Today.AddMonths(-8), 14, RandevuDurumu.Tamamlandi, "Tüy bakımı ve tırnak kesimi yapıldı.");
+                RandevuEkle(p[3], elifVet, genelMuayene, DateTime.Today.AddMonths(-7), 15, RandevuDurumu.Tamamlandi, "Kanat ve gaga kontrolü sağlıklı.");
+                RandevuEkle(p[4], ahmetVet, asiUygulama, DateTime.Today.AddMonths(-5), 10, RandevuDurumu.Tamamlandi, "Karma aşı uygulandı.");
+                RandevuEkle(p[5], cansuVet, disTemizligi, DateTime.Today.AddMonths(-4), 13, RandevuDurumu.Tamamlandi, "Ultrasonik diş taşı temizliği yapıldı.");
+                RandevuEkle(p[6], elifVet, kontrolMuayene ?? genelMuayene, DateTime.Today.AddMonths(-3), 16, RandevuDurumu.Tamamlandi, "Diş ve kulak kontrolü normal.");
+                RandevuEkle(p[7], cansuVet, disTemizligi, DateTime.Today.AddMonths(-2), 11, RandevuDurumu.Tamamlandi, "Tartar temizliği sonrası iyileşme iyi.");
+                RandevuEkle(p[8 % p.Count], ahmetVet, parazit ?? asiUygulama, DateTime.Today.AddMonths(-1), 12, RandevuDurumu.Tamamlandi, "İç ve dış parazit uygulaması yapıldı.");
+                RandevuEkle(p[0], ahmetVet, tirasBakim, DateTime.Today.AddDays(-12), 14, RandevuDurumu.Tamamlandi, "Tüy bakımı tamamlandı.");
+
+                // İptal / Red örnekleri
+                RandevuEkle(p[2], ahmetVet, genelMuayene, DateTime.Today.AddDays(-5), 16, RandevuDurumu.IptalEdildi);
+
+                // Yaklaşan Onaylı ve Bekleyen randevular
+                RandevuEkle(p[0], ahmetVet, genelMuayene, DateTime.Today.AddDays(1), 10, RandevuDurumu.Bekliyor);
+                RandevuEkle(p[1], ahmetVet, asiUygulama, DateTime.Today.AddDays(1), 11, RandevuDurumu.Onaylandi);
+                RandevuEkle(p[4], cansuVet, disTemizligi, DateTime.Today.AddDays(2), 13, RandevuDurumu.Bekliyor);
+                RandevuEkle(p[6], elifVet, genelMuayene, DateTime.Today.AddDays(3), 15, RandevuDurumu.Onaylandi);
             }
 
             await context.SaveChangesAsync();
