@@ -1,0 +1,67 @@
+@model VeterinerKlinigi.Web.Models.Entities.KlinikBilgi
+
+@{
+    ViewData["Title"] = "Klinik Ayarları";
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-md-7">
+        <div class="card shadow-sm border-0" style="border-radius: 1rem; overflow: hidden;">
+            <div class="card-header py-3" style="background-color: var(--vet-mint); border-bottom: 1px solid var(--vet-border);">
+                <h4 class="mb-0 fw-bold" style="color: var(--vet-primary-dark);">Klinik Bilgileri ve Çalışma Saatleri</h4>
+            </div>
+            <div class="card-body p-4 bg-white">
+                <form asp-action="Index" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="KlinikAdi" class="form-label"></label>
+                        <input asp-for="KlinikAdi" class="form-control" />
+                        <span asp-validation-for="KlinikAdi" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="CalismaGunleri" class="form-label"></label>
+                        <input asp-for="CalismaGunleri" class="form-control" placeholder="Örn: Pazartesi - Cumartesi" />
+                        <span asp-validation-for="CalismaGunleri" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="AcilisSaati" class="form-label"></label>
+                            <input asp-for="AcilisSaati" type="time" class="form-control" />
+                            <span asp-validation-for="AcilisSaati" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="KapanisSaati" class="form-label"></label>
+                            <input asp-for="KapanisSaati" type="time" class="form-control" />
+                            <span asp-validation-for="KapanisSaati" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Telefon" class="form-label"></label>
+                        <input asp-for="Telefon" class="form-control" />
+                        <span asp-validation-for="Telefon" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Adres" class="form-label"></label>
+                        <textarea asp-for="Adres" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="Adres" class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-vet-primary">Bilgileri Güncelle</button>
+                        <a asp-controller="Home" asp-action="Index" class="btn btn-vet-outline">Ana Sayfaya Dön</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
