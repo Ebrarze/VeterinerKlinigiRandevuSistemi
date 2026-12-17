@@ -1,2 +1,13 @@
 ﻿<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
 <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+<script>
+    $.validator.methods.number = function (value, element) {
+        return this.optional(element) || /^-?(?:\d+|\d{1,3}(?:[\s\.,]\d{3})+)(?:[\.,]\d+)?$/.test(value);
+    };
+
+    $(document).on("submit", "form", function () {
+        $(this).find('input[inputmode="decimal"]').each(function () {
+            $(this).val($(this).val().replace(".", ","));
+        });
+    });
+</script>
