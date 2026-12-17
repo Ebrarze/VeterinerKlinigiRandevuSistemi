@@ -1,0 +1,124 @@
+@model VeterinerKlinigi.Web.Models.ViewModels.AdminDashboardViewModel
+
+@{
+    ViewData["Title"] = "Yönetim & Ciro Raporu";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">Yönetim Özeti &amp; Klinik Raporu</h2>
+        <p class="text-muted mb-0">Müşteri, hekim, hizmet ve ciro durumunu tek ekrandan izleyin.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Hizmet" asp-action="Index" class="btn btn-vet-outline btn-sm">Hizmetler</a>
+        <a asp-controller="Veteriner" asp-action="Index" class="btn btn-vet-outline btn-sm">Veterinerler</a>
+        <a asp-controller="HekimPanel" asp-action="Index" class="btn btn-vet-outline btn-sm">Randevular</a>
+        <a asp-controller="Klinik" asp-action="Index" class="btn btn-vet-primary btn-sm">Klinik Ayarları</a>
+    </div>
+</div>
+
+<!-- Özet KPI Kartları -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="p-4 h-100 vet-step-card vet-step-1 shadow-sm">
+            <div class="small text-muted fw-semibold">Toplam Müşteri / Hayvan</div>
+            <div class="display-6 fw-bold mt-1">@Model.ToplamMusteri <span class="fs-5 fw-normal text-muted">/ @Model.ToplamEvcilHayvan hasta</span></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="p-4 h-100 vet-step-card vet-step-2 shadow-sm">
+            <div class="small text-muted fw-semibold">Aktif Veteriner Hekim</div>
+            <div class="display-6 fw-bold mt-1">@Model.AktifHekimSayisi <span class="fs-5 fw-normal text-muted">/ @Model.ToplamHekimSayisi</span></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="p-4 h-100 vet-step-card vet-step-3 shadow-sm">
+            <div class="small text-muted fw-semibold">Randevular (Tamam / Bekleyen)</div>
+            <div class="display-6 fw-bold mt-1">@Model.TamamlananRandevu <span class="fs-5 fw-normal text-muted">/ @Model.BekleyenRandevu</span></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="p-4 h-100 vet-info-card shadow-sm" style="background-color: var(--vet-butter);">
+            <div class="small text-muted fw-semibold">Toplam Kazanılan Ciro</div>
+            <div class="fs-2 fw-bold mt-1 text-success">@Model.ToplamCiro.ToString("N2") TL</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Hekim Durum & Performans Tablosu -->
+    <div class="col-lg-6">
+        <h5 class="fw-bold mb-3">Veteriner Hekim Durumu</h5>
+        <div class="vet-table-card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="vet-table-head">
+                        <tr>
+                            <th>Hekim</th>
+                            <th>Durum</th>
+                            <th>Bekleyen</th>
+                            <th>Onaylı</th>
+                            <th>Tamam</th>
+                            <th class="text-end">Kazanç</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var h in Model.HekimDurumlari)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@h.AdSoyad</strong><br />
+                                    <small class="text-muted">@h.UzmanlikAlani</small>
+                                </td>
+                                <td>
+                                    @if (h.AktifMi)
+                                    {
+                                        <span class="badge rounded-pill vet-badge-mint">Aktif</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill bg-light text-secondary border">Pasif</span>
+                                    }
+                                </td>
+                                <td><span class="badge rounded-pill vet-badge-peach">@h.BekleyenSayisi</span></td>
+                                <td><span class="badge rounded-pill vet-badge-lavender">@h.OnayliSayisi</span></td>
+                                <td><span class="badge rounded-pill vet-badge-mint">@h.TamamlananSayisi</span></td>
+                                <td class="text-end fw-semibold">@h.Kazanc.ToString("N2") TL</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hizmet Türüne Göre Ciro Raporu -->
+    <div class="col-lg-6">
+        <h5 class="fw-bold mb-3">Hizmet Türüne Göre Randevu &amp; Ciro Raporu</h5>
+        <div class="vet-table-card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="vet-table-head">
+                        <tr>
+                            <th>Hizmet Adı</th>
+                            <th>Toplam Randevu</th>
+                            <th>Tamamlanan</th>
+                            <th class="text-end">Ciro</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.HizmetRaporu)
+                        {
+                            <tr>
+                                <td><strong>@r.HizmetAdi</strong></td>
+                                <td>@r.ToplamRandevu</td>
+                                <td>@r.TamamlananRandevu</td>
+                                <td class="text-end fw-semibold text-success">@r.ToplamCiro.ToString("N2") TL</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
