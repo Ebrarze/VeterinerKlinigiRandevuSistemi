@@ -1,0 +1,96 @@
+@model VeterinerKlinigi.Web.Models.ViewModels.MusteriIndexViewModel
+
+@{
+    ViewData["Title"] = "Müşteri ve Hasta Dizini";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1" style="color: var(--vet-text);">Müşteri ve Hasta Dizini</h2>
+        <p class="text-muted mb-0">Kayıtlı üyeleri, evcil hayvanlarını ve toplam harcamalarını görüntüleyin.</p>
+    </div>
+    <a asp-controller="AdminPanel" asp-action="Index" class="btn btn-vet-outline">Yönetim Özetine Dön</a>
+</div>
+
+<div class="vet-info-card p-3 shadow-sm mb-4">
+    <form asp-action="Index" method="get" class="row g-2 align-items-center">
+        <div class="col-md-8 col-lg-6">
+            <input type="text" name="arama" class="form-control form-control-sm"
+                   placeholder="Ad soyad, e-posta, telefon veya evcil hayvan adı ile ara..." value="@Model.Arama" />
+        </div>
+        <div class="col-auto d-flex gap-2">
+            <button type="submit" class="btn btn-vet-primary btn-sm">Ara</button>
+            <a asp-action="Index" class="btn btn-vet-outline btn-sm">Temizle</a>
+        </div>
+        <div class="col-md text-md-end small text-muted">
+            <strong>@Model.Musteriler.Count</strong> müşteri · <strong>@Model.ToplamHayvan</strong> hasta ·
+            Toplam: <strong class="vet-text-success">@Model.ToplamHarcama.ToString("N2") TL</strong>
+        </div>
+    </form>
+</div>
+
+@if (Model.Musteriler.Count == 0)
+{
+    <div class="vet-info-card p-4 text-center text-muted shadow-sm">
+        Arama kriterine uygun müşteri bulunamadı.
+    </div>
+}
+else
+{
+    <div class="vet-table-card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="vet-table-head">
+                    <tr>
+                        <th>Müşteri</th>
+                        <th>İletişim</th>
+                        <th>Evcil Hayvanlar</th>
+                        <th>Randevu</th>
+                        <th>Son Ziyaret</th>
+                        <th class="text-end">Toplam Harcama</th>
+                        <th class="text-end">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in Model.Musteriler)
+                    {
+                        <tr>
+                            <td><strong>@m.AdSoyad</strong></td>
+                            <td class="small">
+                                @m.Email
+                                @if (!string.IsNullOrWhiteSpace(m.Telefon))
+                                {
+                                    <br /><span class="text-muted">@m.Telefon</span>
+                                }
+                            </td>
+                            <td>
+                                @if (m.HayvanAdlari.Count == 0)
+                                {
+                                    <span class="text-muted small">Kayıt yok</span>
+                                }
+                                else
+                                {
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @foreach (var ad in m.HayvanAdlari)
+                                        {
+                                            <span class="badge rounded-pill vet-badge-mint">@ad</span>
+                                        }
+                                    </div>
+                                }
+                            </td>
+                            <td class="small text-nowrap">
+                                <span class="badge rounded-pill vet-badge-lavender">@m.ToplamRandevu toplam</span>
+                                <span class="badge rounded-pill vet-badge-mint">@m.TamamlananRandevu tamam</span>
+                            </td>
+                            <td class="small text-nowrap">@(m.SonZiyaretTarihi?.ToString("dd.MM.yyyy") ?? "-")</td>
+                            <td class="text-end fw-semibold vet-text-success text-nowrap">@m.ToplamHarcama.ToString("N2") TL</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Detay" asp-route-id="@m.UserId" class="btn btn-sm btn-vet-outline">Detay</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

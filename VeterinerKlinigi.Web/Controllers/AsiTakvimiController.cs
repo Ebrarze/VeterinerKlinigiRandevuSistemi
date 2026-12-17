@@ -5,7 +5,7 @@ using VeterinerKlinigi.Web.Services;
 
 namespace VeterinerKlinigi.Web.Controllers;
 
-[Authorize]
+[Authorize(Roles = VeterinerKlinigi.Web.Data.Roller.Uye)]
 public class AsiTakvimiController : Controller
 {
     private readonly IAsiService _asiService;

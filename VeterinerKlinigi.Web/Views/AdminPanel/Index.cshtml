@@ -1,54 +1,321 @@
-@model VeterinerKlinigi.Web.Models.ViewModels.AdminDashboardViewModel
+@using System.Text.Json
+@using VeterinerKlinigi.Web.Models.Entities
+@using VeterinerKlinigi.Web.Models.ViewModels
+@model AdminDashboardViewModel
 
 @{
-    ViewData["Title"] = "Yönetim & Ciro Raporu";
+    ViewData["Title"] = "Yönetim Özeti & Finans Raporu";
+
+    var aylikEtiketJson = JsonSerializer.Serialize(Model.AylikOzet.Select(x => x.Etiket));
+    var aylikGelirJson = JsonSerializer.Serialize(Model.AylikOzet.Select(x => x.Gelir));
+    var aylikGiderJson = JsonSerializer.Serialize(Model.AylikOzet.Select(x => x.Gider));
+    var aylikNetJson = JsonSerializer.Serialize(Model.AylikOzet.Select(x => x.Net));
+
+    var katEtiketJson = JsonSerializer.Serialize(Model.GiderKategorileri.Select(x => x.Kategori.GorunenAd()));
+    var katTutarJson = JsonSerializer.Serialize(Model.GiderKategorileri.Select(x => x.ToplamTutar));
+    var katRenkJson = JsonSerializer.Serialize(Model.GiderKategorileri.Select(x => x.Kategori switch
+    {
+        GiderKategorisi.AsiVeIlac => "#4f9d8b",
+        GiderKategorisi.SarfMalzeme => "#8e84c9",
+        GiderKategorisi.Personel => "#e29578",
+        GiderKategorisi.KiraVeFatura => "#e5c158",
+        GiderKategorisi.CihazVeBakim => "#c97b84",
+        _ => "#8aa4b1"
+    }));
+
+    var netPozitifMi = Model.NetDurum >= 0;
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <div>
-        <h2 class="fw-bold mb-1">Yönetim Özeti &amp; Klinik Raporu</h2>
-        <p class="text-muted mb-0">Müşteri, hekim, hizmet ve ciro durumunu tek ekrandan izleyin.</p>
+        <h2 class="fw-bold mb-1" style="color: var(--vet-text);">Yönetim Özeti &amp; Finans Raporu</h2>
+        <p class="text-muted mb-0">
+            Seçili dönem: <strong style="color: var(--vet-primary-dark);">@Model.DonemEtiketi</strong> — gelir, gider, net kâr/zarar ve günlük klinik akışı.
+        </p>
     </div>
-    <div class="d-flex flex-wrap gap-2">
-        <a asp-controller="Hizmet" asp-action="Index" class="btn btn-vet-outline btn-sm">Hizmetler</a>
-        <a asp-controller="Veteriner" asp-action="Index" class="btn btn-vet-outline btn-sm">Veterinerler</a>
-        <a asp-controller="HekimPanel" asp-action="Index" class="btn btn-vet-outline btn-sm">Randevular</a>
-        <a asp-controller="Klinik" asp-action="Index" class="btn btn-vet-primary btn-sm">Klinik Ayarları</a>
+    <div class="d-flex flex-wrap gap-2 no-print">
+        <a asp-controller="Gider" asp-action="Create" class="btn btn-vet-outline btn-sm">+ Yeni Gider</a>
+        <a asp-action="CsvIndir"
+           asp-route-donem="@(Model.SeciliDonem == "ozel" ? null : Model.SeciliDonem)"
+           asp-route-baslangic="@(Model.SeciliDonem == "ozel" ? Model.BaslangicTarihi?.ToString("yyyy-MM-dd") : null)"
+           asp-route-bitis="@(Model.SeciliDonem == "ozel" ? Model.BitisTarihi?.ToString("yyyy-MM-dd") : null)"
+           class="btn btn-vet-primary btn-sm">CSV İndir</a>
+        <button type="button" class="btn btn-vet-outline btn-sm" onclick="window.print()">Yazdır / PDF</button>
     </div>
 </div>
 
-<!-- Özet KPI Kartları -->
-<div class="row g-3 mb-4">
+<!-- Dönem Filtresi -->
+<div class="vet-info-card p-3 shadow-sm mb-4 no-print">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex flex-wrap gap-2">
+            @{
+                var donemSecenekleri = new (string Kod, string Ad)[]
+                {
+                    ("buay", "Bu Ay"),
+                    ("son3ay", "Son 3 Ay"),
+                    ("son12ay", "Son 12 Ay"),
+                    ("buyil", "Bu Yıl"),
+                    ("tumu", "Tümü")
+                };
+            }
+            @foreach (var d in donemSecenekleri)
+            {
+                <a asp-action="Index" asp-route-donem="@d.Kod"
+                   class="btn btn-sm @(Model.SeciliDonem == d.Kod ? "btn-vet-primary" : "btn-vet-outline")">
+                    @d.Ad
+                </a>
+            }
+        </div>
+        <form asp-action="Index" method="get" class="d-flex flex-wrap align-items-center gap-2">
+            <span class="small text-muted fw-semibold">Özel Aralık:</span>
+            <input type="date" name="baslangic" class="form-control form-control-sm" style="width: auto;"
+                   value="@(Model.BaslangicTarihi?.ToString("yyyy-MM-dd"))" />
+            <span class="text-muted">-</span>
+            <input type="date" name="bitis" class="form-control form-control-sm" style="width: auto;"
+                   value="@(Model.BitisTarihi?.ToString("yyyy-MM-dd"))" />
+            <button type="submit" class="btn btn-vet-primary btn-sm">Uygula</button>
+        </form>
+    </div>
+</div>
+
+<!-- Finans KPI Kartları (Seçili Dönem) -->
+<div class="row g-3 mb-3">
     <div class="col-sm-6 col-lg-3">
         <div class="p-4 h-100 vet-step-card vet-step-1 shadow-sm">
-            <div class="small text-muted fw-semibold">Toplam Müşteri / Hayvan</div>
-            <div class="display-6 fw-bold mt-1">@Model.ToplamMusteri <span class="fs-5 fw-normal text-muted">/ @Model.ToplamEvcilHayvan hasta</span></div>
+            <div class="small text-muted fw-semibold">Kesinleşmiş Gelir (Ciro)</div>
+            <div class="fs-2 fw-bold mt-1 vet-text-success">@Model.ToplamCiro.ToString("N2") TL</div>
+            <div class="small text-muted mt-1">@Model.TamamlananRandevu tamamlanan randevu</div>
         </div>
     </div>
     <div class="col-sm-6 col-lg-3">
         <div class="p-4 h-100 vet-step-card vet-step-2 shadow-sm">
-            <div class="small text-muted fw-semibold">Aktif Veteriner Hekim</div>
-            <div class="display-6 fw-bold mt-1">@Model.AktifHekimSayisi <span class="fs-5 fw-normal text-muted">/ @Model.ToplamHekimSayisi</span></div>
-        </div>
-    </div>
-    <div class="col-sm-6 col-lg-3">
-        <div class="p-4 h-100 vet-step-card vet-step-3 shadow-sm">
-            <div class="small text-muted fw-semibold">Randevular (Tamam / Bekleyen)</div>
-            <div class="display-6 fw-bold mt-1">@Model.TamamlananRandevu <span class="fs-5 fw-normal text-muted">/ @Model.BekleyenRandevu</span></div>
+            <div class="small text-muted fw-semibold">Toplam Gider / Masraf</div>
+            <div class="fs-2 fw-bold mt-1 vet-text-danger">@Model.ToplamGider.ToString("N2") TL</div>
+            <div class="small text-muted mt-1">
+                <a asp-controller="Gider" asp-action="Index" class="text-decoration-none fw-semibold" style="color: var(--vet-text);">@Model.GiderKategorileri.Sum(x => x.Adet) kayıt</a> —
+                <a asp-controller="Gider" asp-action="Create" class="text-decoration-none fw-semibold no-print" style="color: #9c4a32;">+ Ekle</a>
+            </div>
         </div>
     </div>
     <div class="col-sm-6 col-lg-3">
         <div class="p-4 h-100 vet-info-card shadow-sm" style="background-color: var(--vet-butter);">
-            <div class="small text-muted fw-semibold">Toplam Kazanılan Ciro</div>
-            <div class="fs-2 fw-bold mt-1 text-success">@Model.ToplamCiro.ToString("N2") TL</div>
+            <div class="small text-muted fw-semibold">Net Kâr / Zarar</div>
+            <div class="fs-2 fw-bold mt-1 @(netPozitifMi ? "vet-text-success" : "vet-text-danger")">
+                @Model.NetDurum.ToString("N2") TL
+            </div>
+            <div class="small text-muted mt-1">@(netPozitifMi ? "Kârda" : "Zararda") (Gelir − Gider)</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="p-4 h-100 vet-step-card vet-step-3 shadow-sm">
+            <div class="small text-muted fw-semibold">Beklenen Ciro</div>
+            <div class="fs-2 fw-bold mt-1" style="color: #4f4685;">@Model.BeklenenCiro.ToString("N2") TL</div>
+            <div class="small text-muted mt-1">@Model.BekleyenRandevu bekleyen, @Model.OnayliRandevu onaylı</div>
         </div>
     </div>
 </div>
 
-<div class="row g-4">
-    <!-- Hekim Durum & Performans Tablosu -->
+<!-- Klinik Özet Şeridi (Canlı) -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="vet-info-card p-3 shadow-sm h-100">
+            <div class="small text-muted">Müşteri / Kayıtlı Hasta</div>
+            <div class="fs-4 fw-bold mt-1">@Model.ToplamMusteri <span class="fs-6 fw-normal text-muted">/ @Model.ToplamEvcilHayvan hasta</span></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-info-card p-3 shadow-sm h-100">
+            <div class="small text-muted">Aktif Hekim / Hizmet</div>
+            <div class="fs-4 fw-bold mt-1">@Model.AktifHekimSayisi<span class="fs-6 fw-normal text-muted">/@Model.ToplamHekimSayisi</span> · @Model.AktifHizmetSayisi<span class="fs-6 fw-normal text-muted">/@Model.ToplamHizmetSayisi</span></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-info-card p-3 shadow-sm h-100">
+            <div class="small text-muted">Dönem Randevu Özeti (@Model.ToplamRandevu)</div>
+            <div class="d-flex flex-wrap gap-1 mt-2">
+                <span class="badge rounded-pill vet-badge-mint">Tamam: @Model.TamamlananRandevu</span>
+                <span class="badge rounded-pill vet-badge-lavender">Onay: @Model.OnayliRandevu</span>
+                <span class="badge rounded-pill vet-badge-peach">Bekl: @Model.BekleyenRandevu</span>
+                <span class="badge rounded-pill vet-badge-rose">Red: @Model.ReddedilenRandevu</span>
+                <span class="badge rounded-pill vet-badge-soft">İptal: @Model.IptalRandevu</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-info-card p-3 shadow-sm h-100">
+            <div class="small text-muted">Aşı Takibi (30 Gün)</div>
+            <div class="fs-4 fw-bold mt-1">
+                @Model.ToplamYaklasanAsiSayisi
+                @if (Model.GecikmisAsiSayisi > 0)
+                {
+                    <span class="badge rounded-pill vet-badge-rose fs-6 ms-1">@Model.GecikmisAsiSayisi gecikmiş</span>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Grafikler -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="vet-info-card p-4 shadow-sm h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Aylık Gelir – Gider – Net Grafiği</h5>
+                <span class="small text-muted">@Model.DonemEtiketi</span>
+            </div>
+            <div style="position: relative; height: 290px;">
+                <canvas id="aylikFinansGrafigi"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="vet-info-card p-4 shadow-sm h-100">
+            <h5 class="fw-bold mb-3">Gider Kategori Dağılımı</h5>
+            @if (Model.GiderKategorileri.Count == 0)
+            {
+                <div class="text-muted small py-5 text-center">Bu dönemde kayıtlı gider bulunmuyor.</div>
+            }
+            else
+            {
+                <div style="position: relative; height: 210px;" class="mb-3">
+                    <canvas id="giderKategoriGrafigi"></canvas>
+                </div>
+                <div class="d-flex flex-column gap-1 small">
+                    @foreach (var k in Model.GiderKategorileri)
+                    {
+                        var yuzde = Model.ToplamGider > 0 ? (k.ToplamTutar / Model.ToplamGider * 100m) : 0m;
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span><span class="badge rounded-pill @k.Kategori.RozetSinifi()">@k.Kategori.GorunenAd()</span></span>
+                            <span class="fw-semibold">@k.ToplamTutar.ToString("N2") TL <span class="text-muted fw-normal">(%@yuzde.ToString("N0"))</span></span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Operasyonel Akış: Bugünkü Randevular & Yaklaşan Aşılar -->
+<div class="row g-4 mb-4">
     <div class="col-lg-6">
-        <h5 class="fw-bold mb-3">Veteriner Hekim Durumu</h5>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="fw-bold mb-0">Bugünkü Randevular (@DateTime.Today.ToString("dd.MM.yyyy"))</h5>
+            <a asp-controller="HekimPanel" asp-action="Index" class="btn btn-vet-outline btn-sm no-print">Tümünü Gör</a>
+        </div>
+        <div class="vet-table-card shadow-sm">
+            @if (Model.BugunkuRandevular.Count == 0)
+            {
+                <div class="p-4 text-center text-muted small">Bugün için planlanmış randevu bulunmuyor.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="vet-table-head">
+                            <tr>
+                                <th>Saat</th>
+                                <th>Hasta / Sahip</th>
+                                <th>Hizmet / Hekim</th>
+                                <th>Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model.BugunkuRandevular)
+                            {
+                                <tr>
+                                    <td class="text-nowrap fw-semibold">@r.BaslangicSaati.ToString(@"hh\:mm")</td>
+                                    <td>
+                                        <strong>@r.HayvanAdi</strong><br />
+                                        <span class="text-muted">@r.SahipAdi</span>
+                                    </td>
+                                    <td>
+                                        @r.HizmetAdi<br />
+                                        <span class="text-muted">@r.HekimAdi</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge rounded-pill @AdminDurumHelper.DurumRozeti(r.Durum)">
+                                            @AdminDurumHelper.DurumAdi(r.Durum)
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="fw-bold mb-0">Yaklaşan &amp; Gecikmiş Aşı Tekrarları</h5>
+            <span class="small text-muted">Önümüzdeki 30 gün</span>
+        </div>
+        <div class="vet-table-card shadow-sm">
+            @if (Model.YaklasanAsilar.Count == 0)
+            {
+                <div class="p-4 text-center text-muted small">Önümüzdeki 30 günde veya gecikmiş aşı tekrarı bulunmuyor.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="vet-table-head">
+                            <tr>
+                                <th>Hasta / Aşı</th>
+                                <th>Sahip / İletişim</th>
+                                <th class="text-end">Tarih</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Model.YaklasanAsilar)
+                            {
+                                var rozet = a.KalanGun < 0 ? "vet-badge-rose" : (a.KalanGun <= 7 ? "vet-badge-peach" : "vet-badge-butter");
+                                var etiket = a.KalanGun < 0
+                                    ? $"{Math.Abs(a.KalanGun)} gün gecikmiş"
+                                    : (a.KalanGun == 0 ? "Bugün" : $"{a.KalanGun} gün kaldı");
+
+                                <tr>
+                                    <td>
+                                        <strong>@a.HayvanAdi</strong> <span class="text-muted">(@a.HayvanTuru)</span><br />
+                                        <span class="text-muted">@a.AsiAdi</span>
+                                    </td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(a.SahipId))
+                                        {
+                                            <a asp-controller="Musteri" asp-action="Detay" asp-route-id="@a.SahipId" class="text-decoration-none fw-semibold" style="color: var(--vet-primary-dark);">@a.SahipAdi</a>
+                                        }
+                                        else
+                                        {
+                                            @a.SahipAdi
+                                        }
+                                        <br />
+                                        <span class="text-muted">@a.SahipIletisim</span>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        @a.SonrakiDozTarihi.ToString("dd.MM.yyyy")<br />
+                                        <span class="badge rounded-pill @rozet">@etiket</span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (Model.ToplamYaklasanAsiSayisi > Model.YaklasanAsilar.Count)
+                {
+                    <div class="px-3 py-2 small text-muted border-top">
+                        Toplam @Model.ToplamYaklasanAsiSayisi kayıttan ilk @Model.YaklasanAsilar.Count tanesi gösteriliyor.
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Hekim & Hizmet Raporları -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <h5 class="fw-bold mb-3">Veteriner Hekim Durumu (@Model.DonemEtiketi)</h5>
         <div class="vet-table-card shadow-sm">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -83,7 +350,7 @@
                                 <td><span class="badge rounded-pill vet-badge-peach">@h.BekleyenSayisi</span></td>
                                 <td><span class="badge rounded-pill vet-badge-lavender">@h.OnayliSayisi</span></td>
                                 <td><span class="badge rounded-pill vet-badge-mint">@h.TamamlananSayisi</span></td>
-                                <td class="text-end fw-semibold">@h.Kazanc.ToString("N2") TL</td>
+                                <td class="text-end fw-semibold text-nowrap">@h.Kazanc.ToString("N2") TL</td>
                             </tr>
                         }
                     </tbody>
@@ -92,9 +359,8 @@
         </div>
     </div>
 
-    <!-- Hizmet Türüne Göre Ciro Raporu -->
     <div class="col-lg-6">
-        <h5 class="fw-bold mb-3">Hizmet Türüne Göre Randevu &amp; Ciro Raporu</h5>
+        <h5 class="fw-bold mb-3">Hizmet Türüne Göre Ciro (@Model.DonemEtiketi)</h5>
         <div class="vet-table-card shadow-sm">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -113,7 +379,7 @@
                                 <td><strong>@r.HizmetAdi</strong></td>
                                 <td>@r.ToplamRandevu</td>
                                 <td>@r.TamamlananRandevu</td>
-                                <td class="text-end fw-semibold text-success">@r.ToplamCiro.ToString("N2") TL</td>
+                                <td class="text-end fw-semibold vet-text-success text-nowrap">@r.ToplamCiro.ToString("N2") TL</td>
                             </tr>
                         }
                     </tbody>
@@ -122,3 +388,146 @@
         </div>
     </div>
 </div>
+
+<!-- Aylık Gelir-Gider-Net Tablosu (Grafik destekçisi / yazdırma uyumlu) -->
+<h5 class="fw-bold mb-3">Aylık Gelir – Gider – Net Özeti</h5>
+<div class="vet-table-card shadow-sm mb-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="vet-table-head">
+                <tr>
+                    <th>Dönem</th>
+                    <th class="text-end">Gelir (TL)</th>
+                    <th class="text-end">Gider (TL)</th>
+                    <th class="text-end">Net (TL)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ay in Model.AylikOzet)
+                {
+                    <tr>
+                        <td class="fw-semibold">@ay.Etiket</td>
+                        <td class="text-end vet-text-success">@ay.Gelir.ToString("N2")</td>
+                        <td class="text-end vet-text-danger">@ay.Gider.ToString("N2")</td>
+                        <td class="text-end fw-bold @(ay.Net >= 0 ? "vet-text-success" : "vet-text-danger")">@ay.Net.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="fw-bold" style="background-color: var(--vet-mint);">
+                    <td>Toplam</td>
+                    <td class="text-end vet-text-success">@Model.ToplamCiro.ToString("N2")</td>
+                    <td class="text-end vet-text-danger">@Model.ToplamGider.ToString("N2")</td>
+                    <td class="text-end @(netPozitifMi ? "vet-text-success" : "vet-text-danger")">@Model.NetDurum.ToString("N2")</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            if (typeof Chart === 'undefined') {
+                return;
+            }
+
+            const aylikCanvas = document.getElementById('aylikFinansGrafigi');
+            if (aylikCanvas) {
+                new Chart(aylikCanvas, {
+                    data: {
+                        labels: @Html.Raw(aylikEtiketJson),
+                        datasets: [
+                            {
+                                type: 'bar',
+                                label: 'Gelir (TL)',
+                                data: @Html.Raw(aylikGelirJson),
+                                backgroundColor: 'rgba(79, 157, 139, 0.78)',
+                                borderColor: '#3b8272',
+                                borderWidth: 1,
+                                borderRadius: 6
+                            },
+                            {
+                                type: 'bar',
+                                label: 'Gider (TL)',
+                                data: @Html.Raw(aylikGiderJson),
+                                backgroundColor: 'rgba(226, 149, 120, 0.80)',
+                                borderColor: '#c96f4d',
+                                borderWidth: 1,
+                                borderRadius: 6
+                            },
+                            {
+                                type: 'line',
+                                label: 'Net (TL)',
+                                data: @Html.Raw(aylikNetJson),
+                                borderColor: '#6f63b8',
+                                backgroundColor: '#6f63b8',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                pointRadius: 4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { position: 'top' },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (ctx) {
+                                        const val = Number(ctx.raw || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                        return ctx.dataset.label + ': ' + val + ' TL';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function (v) {
+                                        return Number(v).toLocaleString('tr-TR') + ' TL';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            const katCanvas = document.getElementById('giderKategoriGrafigi');
+            if (katCanvas) {
+                new Chart(katCanvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: @Html.Raw(katEtiketJson),
+                        datasets: [{
+                            data: @Html.Raw(katTutarJson),
+                            backgroundColor: @Html.Raw(katRenkJson),
+                            borderColor: '#ffffff',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (ctx) {
+                                        const val = Number(ctx.raw || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                        return ctx.label + ': ' + val + ' TL';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+}

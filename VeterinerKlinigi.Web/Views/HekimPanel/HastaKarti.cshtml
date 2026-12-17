@@ -1,0 +1,170 @@
+@using VeterinerKlinigi.Web.Models.Entities
+@using VeterinerKlinigi.Web.Models.ViewModels
+@model HekimHastaKartiViewModel
+
+@{
+    ViewData["Title"] = $"Hasta Kartı - {Model.Hayvan.Ad}";
+    var bugun = DateTime.Today;
+    var fotoUrl = HekimGunHelper.GuvenliFotoUrl(Model.Hayvan.FotografYolu);
+    var gecikmisSayisi = Model.AsiKayitlari.Count(a => a.SonrakiDozTarihi.HasValue && a.SonrakiDozTarihi.Value.Date < bugun);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1" style="color: var(--vet-text);">Hasta Tıbbi Kartı</h2>
+        <p class="text-muted mb-0 small">PatiDost Veteriner Kliniği — @DateTime.Today.ToString("dd.MM.yyyy")</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 no-print">
+        @if (Model.DuzenlenebilirSonRandevuId.HasValue)
+        {
+            <a asp-action="Muayene" asp-route-id="@Model.DuzenlenebilirSonRandevuId.Value" class="btn btn-vet-primary btn-sm">Muayene / Aşı Ekle</a>
+        }
+        <button type="button" class="btn btn-vet-outline btn-sm" onclick="window.print()">Hasta Karnesini Yazdır</button>
+        <a asp-action="Hastalarim" class="btn btn-vet-outline btn-sm">Hastalarıma Dön</a>
+        <a asp-action="Index" class="btn btn-vet-outline btn-sm">Hekim Paneli</a>
+    </div>
+</div>
+
+<!-- Hasta Kimlik Kartı -->
+<div class="vet-info-card p-4 shadow-sm mb-4">
+    <div class="row g-4 align-items-center">
+        <div class="col-md-6 d-flex align-items-center gap-3">
+            @if (fotoUrl != null)
+            {
+                <img src="@fotoUrl" alt="@Model.Hayvan.Ad" class="vet-avatar-lg" />
+            }
+            else
+            {
+                <div class="vet-avatar-placeholder-lg">@(Model.Hayvan.Ad.Length > 0 ? Model.Hayvan.Ad[0].ToString().ToUpper() : "P")</div>
+            }
+            <div>
+                <h3 class="fw-bold mb-1">@Model.Hayvan.Ad</h3>
+                <div class="text-muted mb-2">@Model.Hayvan.Tur · @Model.Hayvan.Irk</div>
+                <div class="d-flex flex-wrap gap-1">
+                    <span class="badge rounded-pill vet-badge-mint">@MusteriDetayViewModel.YasMetni(Model.Hayvan.DogumTarihi)</span>
+                    <span class="badge rounded-pill vet-badge-butter">@Model.Hayvan.Kilo.ToString("N2") kg</span>
+                    <span class="badge rounded-pill vet-badge-lavender">Doğum: @Model.Hayvan.DogumTarihi.ToString("dd.MM.yyyy")</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 small border-start-md">
+            <div class="text-muted fw-semibold mb-1">Hasta Sahibi</div>
+            <div class="fw-bold">@(Model.Hayvan.Sahip?.AdSoyad ?? "-")</div>
+            @if (!string.IsNullOrWhiteSpace(Model.Hayvan.Sahip?.PhoneNumber))
+            {
+                <div class="text-muted">@Model.Hayvan.Sahip.PhoneNumber</div>
+            }
+            <div class="text-muted">@(Model.Hayvan.Sahip?.Email ?? "-")</div>
+        </div>
+        <div class="col-md-3 small">
+            <div class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-muted">Toplam Ziyaret</span>
+                <strong>@Model.Randevular.Count</strong>
+            </div>
+            <div class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-muted">Aşı Kaydı</span>
+                <strong>@Model.AsiKayitlari.Count</strong>
+            </div>
+            <div class="d-flex justify-content-between py-1">
+                <span class="text-muted">Gecikmiş Aşı</span>
+                <strong class="@(gecikmisSayisi > 0 ? "vet-text-danger" : "vet-text-success")">@gecikmisSayisi</strong>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Aşı Takvimi -->
+<h5 class="fw-bold mb-2">Aşı Karnesi</h5>
+<div class="vet-table-card shadow-sm mb-4">
+    @if (Model.AsiKayitlari.Count == 0)
+    {
+        <div class="p-4 text-center text-muted small">Bu hasta için kayıtlı aşı bulunmuyor.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="vet-table-head">
+                    <tr>
+                        <th>Aşı Adı</th>
+                        <th>Yapıldığı Tarih</th>
+                        <th>Sonraki Doz</th>
+                        <th>Notlar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.AsiKayitlari)
+                    {
+                        var gecikmis = a.SonrakiDozTarihi.HasValue && a.SonrakiDozTarihi.Value.Date < bugun;
+                        var yakin = a.SonrakiDozTarihi.HasValue && a.SonrakiDozTarihi.Value.Date >= bugun && (a.SonrakiDozTarihi.Value.Date - bugun).Days <= 30;
+                        <tr>
+                            <td><strong>@a.AsiAdi</strong></td>
+                            <td class="text-nowrap">@a.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                            <td class="text-nowrap">
+                                @if (a.SonrakiDozTarihi.HasValue)
+                                {
+                                    <span class="badge rounded-pill @(gecikmis ? "vet-badge-rose" : (yakin ? "vet-badge-butter" : "vet-badge-mint"))">
+                                        @a.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")@(gecikmis ? " (Gecikmiş)" : (yakin ? " (Yaklaşan)" : ""))
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td class="text-muted">@(string.IsNullOrWhiteSpace(a.Notlar) ? "-" : a.Notlar)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- Muayene ve Randevu Zaman Çizelgesi -->
+<h5 class="fw-bold mb-2">Muayene ve Randevu Geçmişi</h5>
+<div class="vet-info-card p-4 shadow-sm">
+    @if (Model.Randevular.Count == 0)
+    {
+        <div class="text-center text-muted small">Henüz randevu geçmişi bulunmuyor.</div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var satir in Model.Randevular)
+            {
+                var r = satir.Randevu;
+                <div class="vet-timeline-item">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <strong>@r.RandevuTarihi.ToString("dd.MM.yyyy") · @r.BaslangicSaati.ToString(@"hh\:mm")</strong>
+                            <span class="text-muted">— @(r.Hizmet?.Ad ?? "-")</span>
+                            <span class="badge rounded-pill @AdminDurumHelper.DurumRozeti(r.Durum) ms-1">
+                                @AdminDurumHelper.DurumAdi(r.Durum)
+                            </span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 small">
+                            <span class="text-muted">@(r.Veteriner?.AdSoyad ?? "-")</span>
+                            @if (satir.MuayeneDuzenleyebilirMi && (r.Durum == RandevuDurumu.Onaylandi || r.Durum == RandevuDurumu.Tamamlandi))
+                            {
+                                <a asp-action="Muayene" asp-route-id="@r.Id" class="btn btn-sm btn-vet-outline py-0 px-2 no-print">
+                                    @(r.Durum == RandevuDurumu.Tamamlandi ? "Not & Aşı" : "Muayene Gir")
+                                </a>
+                            }
+                        </div>
+                    </div>
+                    <div class="small mt-2">
+                        @if (!string.IsNullOrWhiteSpace(r.MuayeneNotu))
+                        {
+                            <div class="text-body">@r.MuayeneNotu</div>
+                        }
+                        else
+                        {
+                            <span class="text-muted fst-italic">Muayene notu girilmemiş.</span>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

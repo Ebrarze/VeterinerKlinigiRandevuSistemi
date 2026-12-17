@@ -1,0 +1,108 @@
+@using VeterinerKlinigi.Web.Models.ViewModels
+@model HekimHastalarimViewModel
+
+@{
+    ViewData["Title"] = "Hastalarım";
+    var bugun = DateTime.Today;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1" style="color: var(--vet-text);">@(Model.AdminMi ? "Klinik Hastaları" : "Hastalarım")</h2>
+        <p class="text-muted mb-0">Muayene veya randevu geçmişi bulunan hastaların tıbbi kartlarına ve aşı durumlarına ulaşın.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-vet-outline">Hekim Paneline Dön</a>
+</div>
+
+@if (!Model.AdminMi && !Model.HekimProfiliVarMi)
+{
+    <div class="alert alert-warning shadow-sm">
+        Hesabınız henüz bir veteriner hekim profiliyle eşleştirilmemiş. Lütfen klinik yöneticisiyle iletişime geçin.
+    </div>
+}
+
+<div class="vet-info-card p-3 shadow-sm mb-4">
+    <form asp-action="Hastalarim" method="get" class="row g-2 align-items-center">
+        <div class="col-md-7 col-lg-6">
+            <input type="text" name="arama" class="form-control form-control-sm"
+                   placeholder="Hasta adı, tür, ırk, sahip adı veya iletişim ile ara..." value="@Model.Arama" />
+        </div>
+        <div class="col-auto d-flex gap-2">
+            <button type="submit" class="btn btn-vet-primary btn-sm">Ara</button>
+            <a asp-action="Hastalarim" class="btn btn-vet-outline btn-sm">Temizle</a>
+        </div>
+        <div class="col-md text-md-end small text-muted">
+            Toplam <strong>@Model.Hastalar.Count</strong> hasta
+        </div>
+    </form>
+</div>
+
+@if (Model.Hastalar.Count == 0)
+{
+    <div class="vet-info-card p-4 text-center text-muted shadow-sm">
+        Gösterilecek hasta kaydı bulunamadı.
+    </div>
+}
+else
+{
+    <div class="vet-table-card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="vet-table-head">
+                    <tr>
+                        <th>Hasta</th>
+                        <th>Yaş / Kilo</th>
+                        <th>Sahip / İletişim</th>
+                        <th>Randevu</th>
+                        <th>Son Ziyaret</th>
+                        <th>Aşı Durumu</th>
+                        <th class="text-end">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var h in Model.Hastalar)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@h.Ad</strong><br />
+                                <small class="text-muted">@h.Tur / @h.Irk</small>
+                            </td>
+                            <td class="small text-nowrap">
+                                @MusteriDetayViewModel.YasMetni(h.DogumTarihi)<br />
+                                <span class="text-muted">@h.Kilo.ToString("N2") kg</span>
+                            </td>
+                            <td class="small">
+                                @h.SahipAdi<br />
+                                <span class="text-muted">@h.SahipIletisim</span>
+                            </td>
+                            <td>
+                                <span class="badge rounded-pill vet-badge-lavender">@h.RandevuSayisi ziyaret</span>
+                            </td>
+                            <td class="small text-nowrap">@(h.SonZiyaretTarihi?.ToString("dd.MM.yyyy") ?? "-")</td>
+                            <td class="small text-nowrap">
+                                @if (h.GecikmisAsiVarMi && h.EnYakinAsiTarihi.HasValue)
+                                {
+                                    <span class="badge rounded-pill vet-badge-rose">Gecikmiş (@h.EnYakinAsiTarihi.Value.ToString("dd.MM.yyyy"))</span>
+                                }
+                                else if (h.EnYakinAsiTarihi.HasValue)
+                                {
+                                    var kalan = (h.EnYakinAsiTarihi.Value.Date - bugun).Days;
+                                    <span class="badge rounded-pill @(kalan <= 30 ? "vet-badge-butter" : "vet-badge-mint")">
+                                        @h.EnYakinAsiTarihi.Value.ToString("dd.MM.yyyy")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">@h.AsiSayisi kayıt</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="HastaKarti" asp-route-id="@h.EvcilHayvanId" class="btn btn-sm btn-vet-outline">Hasta Kartı</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

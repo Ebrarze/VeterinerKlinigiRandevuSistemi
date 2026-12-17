@@ -7,7 +7,7 @@ using VeterinerKlinigi.Web.Models.Entities;
 
 namespace VeterinerKlinigi.Web.Controllers;
 
-[Authorize]
+[Authorize(Roles = VeterinerKlinigi.Web.Data.Roller.Uye)]
 public class EvcilHayvanController : Controller
 {
     private readonly AppDbContext _context;

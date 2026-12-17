@@ -79,6 +79,7 @@ using (var scope = app.Services.CreateScope())
         var dbContext = services.GetRequiredService<AppDbContext>();
         await dbContext.Database.MigrateAsync();
         await DbInitializer.SeedAsync(services);
+        await GiderSeed.SeedAsync(dbContext);
     }
     catch (Exception ex)
     {

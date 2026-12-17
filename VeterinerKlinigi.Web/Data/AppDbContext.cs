@@ -18,6 +18,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<EvcilHayvan> EvcilHayvanlar => Set<EvcilHayvan>();
     public DbSet<AsiKaydi> AsiKayitlari => Set<AsiKaydi>();
     public DbSet<Randevu> Randevular => Set<Randevu>();
+    public DbSet<Gider> Giderler => Set<Gider>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -79,5 +80,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             .WithMany(h => h.Randevular)
             .HasForeignKey(r => r.HizmetId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Gider>()
+            .HasIndex(g => g.Tarih);
     }
 }

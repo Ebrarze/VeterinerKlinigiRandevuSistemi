@@ -1,0 +1,126 @@
+@using VeterinerKlinigi.Web.Models.Entities
+@model VeterinerKlinigi.Web.Models.ViewModels.GiderIndexViewModel
+
+@{
+    ViewData["Title"] = "Gider ve Masraf Yönetimi";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1" style="color: var(--vet-text);">Gider ve Masraf Yönetimi</h2>
+        <p class="text-muted mb-0">Klinik harcamalarını kategori ve tarihe göre takip edin.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="AdminPanel" asp-action="Index" class="btn btn-vet-outline">Yönetim Özetine Dön</a>
+        <a asp-action="Create" class="btn btn-vet-primary">+ Yeni Gider Ekle</a>
+    </div>
+</div>
+
+<!-- Filtre Kartı -->
+<div class="vet-info-card p-3 shadow-sm mb-4">
+    <form asp-action="Index" method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted mb-1">Kategori</label>
+            <select name="kategori" class="form-select form-select-sm">
+                <option value="">Tüm Kategoriler</option>
+                @foreach (var kat in Enum.GetValues<GiderKategorisi>())
+                {
+                    <option value="@kat" selected="@(Model.SeciliKategori == kat)">@kat.GorunenAd()</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold text-muted mb-1">Başlangıç</label>
+            <input type="date" name="baslangic" class="form-control form-control-sm" value="@(Model.BaslangicTarihi?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold text-muted mb-1">Bitiş</label>
+            <input type="date" name="bitis" class="form-control form-control-sm" value="@(Model.BitisTarihi?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted mb-1">Başlık / Açıklama</label>
+            <input type="text" name="arama" class="form-control form-control-sm" placeholder="Örn: aşı, kira, fatura..." value="@Model.Arama" />
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-vet-primary btn-sm flex-grow-1">Filtrele</button>
+            <a asp-action="Index" class="btn btn-vet-outline btn-sm">Temizle</a>
+        </div>
+    </form>
+</div>
+
+<!-- Toplam ve Kategori Özeti -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4 col-lg-3">
+        <div class="p-3 vet-step-card vet-step-2 shadow-sm h-100">
+            <div class="small text-muted fw-semibold">Listelenen Toplam Gider</div>
+            <div class="fs-3 fw-bold mt-1 vet-text-danger">@Model.ToplamGider.ToString("N2") TL</div>
+            <div class="small text-muted">@Model.Giderler.Count kayıt</div>
+        </div>
+    </div>
+    <div class="col-md-8 col-lg-9">
+        <div class="vet-info-card p-3 shadow-sm h-100 d-flex flex-wrap align-items-center gap-2">
+            @if (Model.KategoriOzetleri.Count == 0)
+            {
+                <span class="text-muted small">Kategori özeti için görüntülenecek gider kaydı bulunmuyor.</span>
+            }
+            else
+            {
+                @foreach (var ozet in Model.KategoriOzetleri)
+                {
+                    <div class="px-3 py-2 rounded-3 border @ozet.Kategori.RozetSinifi()">
+                        <div class="small fw-semibold">@ozet.Kategori.GorunenAd() <span class="fw-normal">(@ozet.Adet)</span></div>
+                        <div class="fw-bold">@ozet.ToplamTutar.ToString("N2") TL</div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+@if (Model.Giderler.Count == 0)
+{
+    <div class="vet-info-card p-4 text-center text-muted shadow-sm">
+        Seçilen kriterlere uygun gider kaydı bulunamadı.
+    </div>
+}
+else
+{
+    <div class="vet-table-card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="vet-table-head">
+                    <tr>
+                        <th>Tarih</th>
+                        <th>Başlık</th>
+                        <th>Kategori</th>
+                        <th>Açıklama</th>
+                        <th>Kaydeden</th>
+                        <th class="text-end">Tutar</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Giderler)
+                    {
+                        <tr>
+                            <td class="text-nowrap fw-semibold">@item.Tarih.ToString("dd.MM.yyyy")</td>
+                            <td><strong>@item.Baslik</strong></td>
+                            <td>
+                                <span class="badge rounded-pill @item.Kategori.RozetSinifi()">@item.Kategori.GorunenAd()</span>
+                            </td>
+                            <td class="small text-muted">@(string.IsNullOrWhiteSpace(item.Aciklama) ? "-" : item.Aciklama)</td>
+                            <td class="small text-muted">@(string.IsNullOrWhiteSpace(item.KaydedenEmail) ? "-" : item.KaydedenEmail)</td>
+                            <td class="text-end text-nowrap">
+                                <span class="badge rounded-pill vet-pill-price">@item.Tutar.ToString("N2") TL</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-vet-outline">Düzenle</a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

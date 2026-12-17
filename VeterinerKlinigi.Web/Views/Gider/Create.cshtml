@@ -1,0 +1,64 @@
+@using VeterinerKlinigi.Web.Models.Entities
+@model VeterinerKlinigi.Web.Models.Entities.Gider
+
+@{
+    ViewData["Title"] = "Yeni Gider Ekle";
+}
+
+<h2 class="fw-bold mb-3" style="color: var(--vet-text);">Yeni Gider Ekle</h2>
+
+<div class="row">
+    <div class="col-md-7 col-lg-6">
+        <div class="vet-info-card p-4 shadow-sm">
+            <form asp-action="Create" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Baslik" class="form-label fw-semibold"></label>
+                    <input asp-for="Baslik" class="form-control" placeholder="Örn: Aralık ayı karma aşı alımı" />
+                    <span asp-validation-for="Baslik" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label asp-for="Kategori" class="form-label fw-semibold"></label>
+                        <select asp-for="Kategori" class="form-select">
+                            @foreach (var kat in Enum.GetValues<GiderKategorisi>())
+                            {
+                                <option value="@kat">@kat.GorunenAd()</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Kategori" class="text-danger small"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="Tarih" class="form-label fw-semibold"></label>
+                        <input asp-for="Tarih" type="date" class="form-control" />
+                        <span asp-validation-for="Tarih" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Tutar" class="form-label fw-semibold"></label>
+                    <input asp-for="Tutar" type="text" inputmode="decimal" class="form-control" placeholder="Örn: 1250,50" />
+                    <div class="form-text">Ondalık ayırıcı olarak virgül (,) kullanın.</div>
+                    <span asp-validation-for="Tutar" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Aciklama" class="form-label fw-semibold"></label>
+                    <textarea asp-for="Aciklama" class="form-control" rows="3" placeholder="Tedarikçi, fatura no veya kısa not..."></textarea>
+                    <span asp-validation-for="Aciklama" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-vet-primary">Kaydet</button>
+                    <a asp-action="Index" class="btn btn-vet-outline">İptal</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

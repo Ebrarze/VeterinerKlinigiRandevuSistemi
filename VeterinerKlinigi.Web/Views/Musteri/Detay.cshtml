@@ -1,0 +1,177 @@
+@using VeterinerKlinigi.Web.Models.ViewModels
+@model MusteriDetayViewModel
+
+@{
+    ViewData["Title"] = $"Müşteri Detayı - {Model.Musteri.AdSoyad}";
+    var bugun = DateTime.Today;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1" style="color: var(--vet-text);">@Model.Musteri.AdSoyad</h2>
+        <p class="text-muted mb-0">
+            @Model.Musteri.Email
+            @if (!string.IsNullOrWhiteSpace(Model.Musteri.PhoneNumber))
+            {
+                <span> · @Model.Musteri.PhoneNumber</span>
+            }
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-vet-outline">Müşterilere Dön</a>
+        <a asp-controller="AdminPanel" asp-action="Index" class="btn btn-vet-outline">Yönetim Özeti</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="p-3 vet-step-card vet-step-1 shadow-sm h-100">
+            <div class="small text-muted">Kayıtlı Hayvan</div>
+            <div class="fs-3 fw-bold mt-1">@Model.Hayvanlar.Count</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="p-3 vet-step-card vet-step-2 shadow-sm h-100">
+            <div class="small text-muted">Aşı Kaydı</div>
+            <div class="fs-3 fw-bold mt-1">@Model.AsiKayitlari.Count</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="p-3 vet-step-card vet-step-3 shadow-sm h-100">
+            <div class="small text-muted">Toplam Randevu</div>
+            <div class="fs-3 fw-bold mt-1">@Model.Randevular.Count</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="p-3 vet-info-card shadow-sm h-100" style="background-color: var(--vet-butter);">
+            <div class="small text-muted">Toplam Harcama</div>
+            <div class="fs-3 fw-bold mt-1 vet-text-success">@Model.ToplamHarcama.ToString("N2") TL</div>
+        </div>
+    </div>
+</div>
+
+<h5 class="fw-bold mb-2">Evcil Hayvanlar</h5>
+<div class="vet-table-card shadow-sm mb-4">
+    @if (Model.Hayvanlar.Count == 0)
+    {
+        <div class="p-4 text-center text-muted small">Kayıtlı evcil hayvan bulunmuyor.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="vet-table-head">
+                    <tr>
+                        <th>Ad</th>
+                        <th>Tür / Irk</th>
+                        <th>Doğum / Yaş</th>
+                        <th>Kilo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var h in Model.Hayvanlar)
+                    {
+                        <tr>
+                            <td><strong>@h.Ad</strong></td>
+                            <td>@h.Tur / @h.Irk</td>
+                            <td>@h.DogumTarihi.ToString("dd.MM.yyyy") <span class="text-muted">(@MusteriDetayViewModel.YasMetni(h.DogumTarihi))</span></td>
+                            <td>@h.Kilo.ToString("N2") kg</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<h5 class="fw-bold mb-2">Aşı Geçmişi</h5>
+<div class="vet-table-card shadow-sm mb-4">
+    @if (Model.AsiKayitlari.Count == 0)
+    {
+        <div class="p-4 text-center text-muted small">Kayıtlı aşı bilgisi bulunmuyor.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="vet-table-head">
+                    <tr>
+                        <th>Hasta</th>
+                        <th>Aşı Adı</th>
+                        <th>Yapıldığı Tarih</th>
+                        <th>Sonraki Doz</th>
+                        <th>Not</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.AsiKayitlari)
+                    {
+                        var gecikmis = a.SonrakiDozTarihi.HasValue && a.SonrakiDozTarihi.Value.Date < bugun;
+                        <tr>
+                            <td><strong>@(a.EvcilHayvan?.Ad ?? "-")</strong></td>
+                            <td>@a.AsiAdi</td>
+                            <td>@a.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                            <td>
+                                @if (a.SonrakiDozTarihi.HasValue)
+                                {
+                                    <span class="badge rounded-pill @(gecikmis ? "vet-badge-rose" : "vet-badge-mint")">
+                                        @a.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")@(gecikmis ? " (Gecikmiş)" : "")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td class="text-muted">@(string.IsNullOrWhiteSpace(a.Notlar) ? "-" : a.Notlar)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<h5 class="fw-bold mb-2">Randevu Geçmişi</h5>
+<div class="vet-table-card shadow-sm">
+    @if (Model.Randevular.Count == 0)
+    {
+        <div class="p-4 text-center text-muted small">Randevu kaydı bulunmuyor.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="vet-table-head">
+                    <tr>
+                        <th>Tarih / Saat</th>
+                        <th>Hasta</th>
+                        <th>Hizmet</th>
+                        <th>Hekim</th>
+                        <th>Durum</th>
+                        <th class="text-end">Ücret</th>
+                        <th>Muayene Notu</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Randevular)
+                    {
+                        <tr>
+                            <td class="text-nowrap fw-semibold">@r.RandevuTarihi.ToString("dd.MM.yyyy") @r.BaslangicSaati.ToString(@"hh\:mm")</td>
+                            <td>@(r.EvcilHayvan?.Ad ?? "-")</td>
+                            <td>@(r.Hizmet?.Ad ?? "-")</td>
+                            <td>@(r.Veteriner?.AdSoyad ?? "-")</td>
+                            <td>
+                                <span class="badge rounded-pill @AdminDurumHelper.DurumRozeti(r.Durum)">
+                                    @AdminDurumHelper.DurumAdi(r.Durum)
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">@r.Ucret.ToString("N2") TL</td>
+                            <td class="text-muted">@(string.IsNullOrWhiteSpace(r.MuayeneNotu) ? "-" : r.MuayeneNotu)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

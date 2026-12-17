@@ -10,7 +10,7 @@ using VeterinerKlinigi.Web.Services;
 
 namespace VeterinerKlinigi.Web.Controllers;
 
-[Authorize]
+[Authorize(Roles = VeterinerKlinigi.Web.Data.Roller.Uye)]
 public class RandevuController : Controller
 {
     private readonly AppDbContext _context;

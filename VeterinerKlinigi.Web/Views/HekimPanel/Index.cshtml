@@ -1,25 +1,180 @@
-@model IEnumerable<VeterinerKlinigi.Web.Models.Entities.Randevu>
 @using VeterinerKlinigi.Web.Models.Entities
+@using VeterinerKlinigi.Web.Models.ViewModels
+@model HekimPanelIndexViewModel
 
 @{
-    ViewData["Title"] = "Hekim & Randevu Paneli";
-    var seciliDurum = ViewData["SeciliDurum"] as RandevuDurumu?;
+    ViewData["Title"] = Model.AdminMi ? "Tüm Randevular" : "Hekim Panelim";
+    var mevcutUrl = Context.Request.Path + Context.Request.QueryString;
+    var filtreAktif = Model.SeciliDurum.HasValue || Model.SadeceBugun || Model.Baslangic.HasValue || Model.Bitis.HasValue || !string.IsNullOrWhiteSpace(Model.Arama);
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-    <h2 class="fw-bold mb-0">@(User.IsInRole(VeterinerKlinigi.Web.Data.Roller.Admin) ? "Tüm Randevular (Admin)" : "Randevularım (Hekim Paneli)")</h2>
-
-    <div class="btn-group btn-group-sm" role="group">
-        <a asp-action="Index" class="btn @(seciliDurum == null ? "btn-vet-primary" : "btn-outline-secondary")">Tümü</a>
-        <a asp-action="Index" asp-route-durum="@RandevuDurumu.Bekliyor" class="btn @(seciliDurum == RandevuDurumu.Bekliyor ? "btn-warning" : "btn-outline-secondary")">Bekleyenler</a>
-        <a asp-action="Index" asp-route-durum="@RandevuDurumu.Onaylandi" class="btn @(seciliDurum == RandevuDurumu.Onaylandi ? "btn-info" : "btn-outline-secondary")">Onaylılar</a>
-        <a asp-action="Index" asp-route-durum="@RandevuDurumu.Tamamlandi" class="btn @(seciliDurum == RandevuDurumu.Tamamlandi ? "btn-success" : "btn-outline-secondary")">Tamamlananlar</a>
-    </div>
+<!-- Sade Başlık -->
+<div class="mb-3">
+    <h2 class="fw-bold mb-1" style="color: var(--vet-text);">
+        @(Model.AdminMi ? "Tüm Randevular" : "Hekim Panelim")
+    </h2>
+    <p class="text-muted mb-0 small">
+        @if (!Model.AdminMi && !string.IsNullOrWhiteSpace(Model.HekimAdi))
+        {
+            <strong style="color: var(--vet-primary-dark);">@Model.HekimAdi</strong>
+            <span> · @Model.UzmanlikAlani</span>
+        }
+        else
+        {
+            <span>Randevuları durum, tarih ve arama ile filtreleyip yönetin.</span>
+        }
+    </p>
 </div>
 
-@if (!Model.Any())
+@if (!Model.AdminMi && !Model.HekimProfiliVarMi)
 {
-    <div class="alert alert-secondary">Gösterilecek randevu bulunmamaktadır.</div>
+    <div class="alert alert-warning shadow-sm mb-3">
+        Hesabınız henüz bir veteriner hekim profiliyle eşleştirilmemiş. Lütfen klinik yöneticisiyle iletişime geçin.
+    </div>
+}
+
+<!-- Sadece hekim görünümünde ve kayıt varsa gösterilen kompakt aşı uyarısı -->
+@if (!Model.AdminMi && Model.ToplamYaklasanAsiSayisi > 0)
+{
+    <div class="vet-info-card px-3 py-2 mb-3 no-print" style="background-color: var(--vet-butter);">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+            <div>
+                <strong>Aşı hatırlatması:</strong> Hastalarınızın <strong>@Model.ToplamYaklasanAsiSayisi</strong> yaklaşan/gecikmiş aşı tekrarı var
+                @if (Model.GecikmisAsiSayisi > 0)
+                {
+                    <span class="badge rounded-pill vet-badge-rose ms-1">@Model.GecikmisAsiSayisi gecikmiş</span>
+                }
+            </div>
+            <button class="btn btn-sm btn-link p-0 fw-semibold text-decoration-none" style="color: #8a6412;"
+                    type="button" data-bs-toggle="collapse" data-bs-target="#yaklasanAsiDetay" aria-expanded="false" aria-controls="yaklasanAsiDetay">
+                Listeyi Göster / Gizle
+            </button>
+        </div>
+        <div class="collapse mt-2" id="yaklasanAsiDetay">
+            <div class="table-responsive bg-white rounded-3 border">
+                <table class="table table-sm table-hover align-middle mb-0 small">
+                    <tbody>
+                        @foreach (var a in Model.YaklasanAsilar)
+                        {
+                            var rozet = a.KalanGun < 0 ? "vet-badge-rose" : (a.KalanGun <= 7 ? "vet-badge-peach" : "vet-badge-butter");
+                            var etiket = a.KalanGun < 0
+                                ? $"{Math.Abs(a.KalanGun)} gün gecikmiş"
+                                : (a.KalanGun == 0 ? "Bugün" : $"{a.KalanGun} gün kaldı");
+                            <tr>
+                                <td>
+                                    <a asp-action="HastaKarti" asp-route-id="@a.EvcilHayvanId" class="fw-semibold text-decoration-none" style="color: var(--vet-primary-dark);">@a.HayvanAdi</a>
+                                    <span class="text-muted">· @a.AsiAdi</span>
+                                </td>
+                                <td class="text-muted">@a.SahipAdi (@a.SahipIletisim)</td>
+                                <td class="text-end text-nowrap">
+                                    <span class="me-1">@a.SonrakiDozTarihi.ToString("dd.MM.yyyy")</span>
+                                    <span class="badge rounded-pill @rozet">@etiket</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Tek Kart İçinde Durum Sekmeleri + Arama/Tarih Çubuğu -->
+<div class="vet-info-card p-3 mb-3 no-print">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+        <div class="d-flex flex-wrap gap-1">
+            <a asp-action="Index"
+               asp-route-baslangic="@Model.Baslangic?.ToString("yyyy-MM-dd")"
+               asp-route-bitis="@Model.Bitis?.ToString("yyyy-MM-dd")"
+               asp-route-arama="@Model.Arama"
+               class="vet-tab-btn @(Model.SeciliDurum == null && !Model.SadeceBugun ? "active" : "")">
+                Tümü
+            </a>
+            <a asp-action="Index"
+               asp-route-sadeceBugun="true"
+               asp-route-arama="@Model.Arama"
+               class="vet-tab-btn @(Model.SadeceBugun ? "active" : "")">
+                Bugün <span class="vet-tab-count">@Model.BugunkuRandevuSayisi</span>
+            </a>
+            <a asp-action="Index"
+               asp-route-durum="@RandevuDurumu.Bekliyor"
+               asp-route-baslangic="@Model.Baslangic?.ToString("yyyy-MM-dd")"
+               asp-route-bitis="@Model.Bitis?.ToString("yyyy-MM-dd")"
+               asp-route-arama="@Model.Arama"
+               class="vet-tab-btn @(Model.SeciliDurum == RandevuDurumu.Bekliyor ? "active" : "")">
+                Bekleyen <span class="vet-tab-count @(Model.BekleyenSayisi > 0 && Model.SeciliDurum != RandevuDurumu.Bekliyor ? "vet-tab-count-alert" : "")">@Model.BekleyenSayisi</span>
+            </a>
+            <a asp-action="Index"
+               asp-route-durum="@RandevuDurumu.Onaylandi"
+               asp-route-baslangic="@Model.Baslangic?.ToString("yyyy-MM-dd")"
+               asp-route-bitis="@Model.Bitis?.ToString("yyyy-MM-dd")"
+               asp-route-arama="@Model.Arama"
+               class="vet-tab-btn @(Model.SeciliDurum == RandevuDurumu.Onaylandi ? "active" : "")">
+                Onaylı <span class="vet-tab-count">@Model.OnayliSayisi</span>
+            </a>
+            <a asp-action="Index"
+               asp-route-durum="@RandevuDurumu.Tamamlandi"
+               asp-route-baslangic="@Model.Baslangic?.ToString("yyyy-MM-dd")"
+               asp-route-bitis="@Model.Bitis?.ToString("yyyy-MM-dd")"
+               asp-route-arama="@Model.Arama"
+               class="vet-tab-btn @(Model.SeciliDurum == RandevuDurumu.Tamamlandi ? "active" : "")">
+                Tamamlanan <span class="vet-tab-count">@Model.TamamlananSayisi</span>
+            </a>
+            <a asp-action="Index"
+               asp-route-durum="@RandevuDurumu.Reddedildi"
+               asp-route-baslangic="@Model.Baslangic?.ToString("yyyy-MM-dd")"
+               asp-route-bitis="@Model.Bitis?.ToString("yyyy-MM-dd")"
+               asp-route-arama="@Model.Arama"
+               class="vet-tab-btn @(Model.SeciliDurum == RandevuDurumu.Reddedildi ? "active" : "")">
+                Reddedilen
+            </a>
+            <a asp-action="Index"
+               asp-route-durum="@RandevuDurumu.IptalEdildi"
+               asp-route-baslangic="@Model.Baslangic?.ToString("yyyy-MM-dd")"
+               asp-route-bitis="@Model.Bitis?.ToString("yyyy-MM-dd")"
+               asp-route-arama="@Model.Arama"
+               class="vet-tab-btn @(Model.SeciliDurum == RandevuDurumu.IptalEdildi ? "active" : "")">
+                İptal
+            </a>
+        </div>
+        <span class="small text-muted text-nowrap"><strong>@Model.Randevular.Count</strong> kayıt</span>
+    </div>
+
+    <form asp-action="Index" method="get" class="row g-2 align-items-center">
+        @if (Model.SeciliDurum.HasValue)
+        {
+            <input type="hidden" name="durum" value="@Model.SeciliDurum" />
+        }
+        @if (Model.SadeceBugun)
+        {
+            <input type="hidden" name="sadeceBugun" value="true" />
+        }
+        <div class="col-md-5 col-lg-6">
+            <input type="text" name="arama" class="form-control form-control-sm"
+                   placeholder="Hasta, sahip, hizmet@(Model.AdminMi ? " veya hekim" : "") ara..." value="@Model.Arama" />
+        </div>
+        <div class="col-6 col-md-2">
+            <input type="date" name="baslangic" class="form-control form-control-sm" title="Başlangıç tarihi" value="@Model.Baslangic?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-6 col-md-2">
+            <input type="date" name="bitis" class="form-control form-control-sm" title="Bitiş tarihi" value="@Model.Bitis?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-md-3 col-lg-2 d-flex gap-2">
+            <button type="submit" class="btn btn-vet-primary btn-sm flex-grow-1">Filtrele</button>
+            @if (filtreAktif)
+            {
+                <a asp-action="Index" class="btn btn-light btn-sm border text-muted">Sıfırla</a>
+            }
+        </div>
+    </form>
+</div>
+
+<!-- Tek ve Ferah Randevu Tablosu -->
+@if (Model.Randevular.Count == 0)
+{
+    <div class="vet-info-card p-5 text-center text-muted">
+        Seçili filtrelere uygun randevu bulunamadı.
+    </div>
 }
 else
 {
@@ -28,73 +183,77 @@ else
             <table class="table table-hover align-middle mb-0">
                 <thead class="vet-table-head">
                     <tr>
-                        <th>Tarih / Saat</th>
-                        <th>Evcil Hayvan</th>
-                        <th>Sahibi</th>
+                        <th>Tarih</th>
+                        <th>Hasta</th>
+                        <th>Sahip</th>
                         <th>Hizmet</th>
-                        @if (User.IsInRole(VeterinerKlinigi.Web.Data.Roller.Admin))
+                        @if (Model.AdminMi)
                         {
                             <th>Hekim</th>
                         }
-                        <th>Ücret</th>
+                        <th class="text-end">Ücret</th>
                         <th>Durum</th>
-                        <th class="text-end">İşlemler</th>
+                        <th class="text-end no-print">İşlem</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var item in Model)
+                    @foreach (var item in Model.Randevular)
                     {
                         <tr>
-                            <td>
-                                <strong>@item.RandevuTarihi.ToString("dd.MM.yyyy")</strong><br />
-                                <small class="text-muted">@item.BaslangicSaati.ToString(@"hh\:mm") - @item.BitisSaati.ToString(@"hh\:mm")</small>
+                            <td class="text-nowrap">
+                                <div class="fw-semibold">@item.RandevuTarihi.ToString("dd.MM.yyyy")</div>
+                                <small class="text-muted">@item.BaslangicSaati.ToString(@"hh\:mm") – @item.BitisSaati.ToString(@"hh\:mm")</small>
                             </td>
                             <td>
-                                <strong>@item.EvcilHayvan?.Ad</strong><br />
-                                <small class="text-muted">@item.EvcilHayvan?.Tur</small>
+                                <a asp-action="HastaKarti" asp-route-id="@item.EvcilHayvanId" class="fw-semibold text-decoration-none" style="color: var(--vet-primary-dark);">
+                                    @item.EvcilHayvan?.Ad
+                                </a>
+                                <div class="small text-muted">@item.EvcilHayvan?.Tur · @item.EvcilHayvan?.Irk</div>
                             </td>
-                            <td>@item.EvcilHayvan?.Sahip?.AdSoyad</td>
-                            <td>@item.Hizmet?.Ad <span class="badge rounded-pill vet-badge-mint">@item.SureDakika dk</span></td>
-                            @if (User.IsInRole(VeterinerKlinigi.Web.Data.Roller.Admin))
-                            {
-                                <td>@item.Veteriner?.AdSoyad</td>
-                            }
-                            <td><span class="badge rounded-pill vet-badge-peach">@item.Ucret.ToString("N2") TL</span></td>
                             <td>
-                                @switch (item.Durum)
+                                <div>@item.EvcilHayvan?.Sahip?.AdSoyad</div>
+                                @if (!string.IsNullOrWhiteSpace(item.EvcilHayvan?.Sahip?.PhoneNumber))
                                 {
-                                    case RandevuDurumu.Bekliyor:
-                                        <span class="badge rounded-pill vet-badge-peach">Bekliyor</span>
-                                        break;
-                                    case RandevuDurumu.Onaylandi:
-                                        <span class="badge rounded-pill vet-badge-lavender">Onaylandı</span>
-                                        break;
-                                    case RandevuDurumu.Reddedildi:
-                                        <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle">Reddedildi</span>
-                                        break;
-                                    case RandevuDurumu.Tamamlandi:
-                                        <span class="badge rounded-pill vet-badge-mint">Tamamlandı</span>
-                                        break;
-                                    case RandevuDurumu.IptalEdildi:
-                                        <span class="badge rounded-pill bg-light text-secondary border">İptal Edildi</span>
-                                        break;
+                                    <small class="text-muted">@item.EvcilHayvan.Sahip.PhoneNumber</small>
                                 }
                             </td>
-                            <td class="text-end">
+                            <td>
+                                <div>@item.Hizmet?.Ad</div>
+                                <small class="text-muted">@item.SureDakika dk</small>
+                            </td>
+                            @if (Model.AdminMi)
+                            {
+                                <td class="text-muted small">@item.Veteriner?.AdSoyad</td>
+                            }
+                            <td class="text-end text-nowrap fw-semibold">@item.Ucret.ToString("N2") TL</td>
+                            <td class="text-nowrap">
+                                <span class="badge rounded-pill @AdminDurumHelper.DurumRozeti(item.Durum)">
+                                    @AdminDurumHelper.DurumAdi(item.Durum)
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap no-print">
                                 @if (item.Durum == RandevuDurumu.Bekliyor)
                                 {
                                     <form asp-action="Onayla" asp-route-id="@item.Id" method="post" class="d-inline">
+                                        <input type="hidden" name="returnUrl" value="@mevcutUrl" />
                                         <button type="submit" class="btn btn-sm btn-vet-primary">Onayla</button>
                                     </form>
-                                    <form asp-action="Reddet" asp-route-id="@item.Id" method="post" class="d-inline">
+                                    <form asp-action="Reddet" asp-route-id="@item.Id" method="post" class="d-inline ms-1">
+                                        <input type="hidden" name="returnUrl" value="@mevcutUrl" />
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Reddet</button>
                                     </form>
                                 }
-                                @if (item.Durum == RandevuDurumu.Onaylandi || item.Durum == RandevuDurumu.Tamamlandi)
+                                else if (item.Durum == RandevuDurumu.Onaylandi)
                                 {
-                                    <a asp-action="Muayene" asp-route-id="@item.Id" class="btn btn-sm btn-vet-outline">
-                                        @(item.Durum == RandevuDurumu.Tamamlandi ? "Not & Aşı Gör/Düzenle" : "Muayene & Aşı Gir")
-                                    </a>
+                                    <a asp-action="Muayene" asp-route-id="@item.Id" class="btn btn-sm btn-vet-primary">Muayene</a>
+                                }
+                                else if (item.Durum == RandevuDurumu.Tamamlandi)
+                                {
+                                    <a asp-action="Muayene" asp-route-id="@item.Id" class="btn btn-sm btn-vet-outline">Not &amp; Aşı</a>
+                                }
+                                else
+                                {
+                                    <a asp-action="HastaKarti" asp-route-id="@item.EvcilHayvanId" class="btn btn-sm btn-link text-muted text-decoration-none p-0 px-1">Kart</a>
                                 }
                             </td>
                         </tr>

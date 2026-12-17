@@ -4,7 +4,7 @@
     ViewData["Title"] = "Yeni Evcil Hayvan Ekle";
 }
 
-<h2>Yeni Evcil Hayvan Ekle</h2>
+<h2 class="fw-bold mb-3" style="color: var(--vet-text);">Yeni Evcil Hayvan Ekle</h2>
 <hr />
 
 <div class="row">
@@ -48,8 +48,8 @@
                 <span asp-validation-for="FotografYolu" class="text-danger"></span>
             </div>
 
-            <button type="submit" class="btn btn-primary">Kaydet</button>
-            <a asp-action="Index" class="btn btn-secondary">İptal</a>
+            <button type="submit" class="btn btn-vet-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-vet-outline">İptal</a>
         </form>
     </div>
 </div>

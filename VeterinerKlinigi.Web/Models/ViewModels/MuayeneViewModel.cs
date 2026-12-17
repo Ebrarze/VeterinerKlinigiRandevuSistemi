@@ -10,7 +10,14 @@ public class MuayeneViewModel
 
     public string EvcilHayvanAdi { get; set; } = string.Empty;
     public string EvcilHayvanTurIrk { get; set; } = string.Empty;
+    public DateTime? DogumTarihi { get; set; }
+    public decimal? Kilo { get; set; }
+    public string? FotografYolu { get; set; }
+
     public string SahipAdSoyad { get; set; } = string.Empty;
+    public string? SahipTelefon { get; set; }
+    public string? SahipEmail { get; set; }
+
     public string HizmetAdi { get; set; } = string.Empty;
     public string VeterinerAdi { get; set; } = string.Empty;
     public DateTime RandevuTarihi { get; set; }
@@ -40,4 +47,5 @@ public class MuayeneViewModel
     public string? YeniAsiNotlar { get; set; }
 
     public List<AsiKaydi> MevcutAsilar { get; set; } = new();
+    public List<Randevu> OncekiRandevular { get; set; } = new();
 }

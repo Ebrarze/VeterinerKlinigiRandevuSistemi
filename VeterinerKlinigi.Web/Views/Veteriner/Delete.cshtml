@@ -4,7 +4,7 @@
     ViewData["Title"] = "Veteriner Hekim Sil";
 }
 
-<h2>Veteriner Hekim Sil</h2>
+<h2 class="fw-bold mb-3" style="color: var(--vet-text);">Veteriner Hekim Sil</h2>
 <div class="alert alert-warning">
     <strong>@Model.AdSoyad</strong> adlı veteriner hekimi silmek istediğinize emin misiniz?
 </div>
@@ -23,5 +23,5 @@
 <form asp-action="Delete" method="post">
     <input type="hidden" asp-for="Id" />
     <button type="submit" class="btn btn-danger">Evet, Sil</button>
-    <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+    <a asp-action="Index" class="btn btn-vet-outline">Vazgeç</a>
 </form>

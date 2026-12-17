@@ -1,4 +1,4 @@
-﻿@model VeterinerKlinigi.Web.Models.ViewModels.HomeIndexViewModel
+@model VeterinerKlinigi.Web.Models.ViewModels.HomeIndexViewModel
 
 @{
     ViewData["Title"] = "Ana Sayfa";
@@ -20,11 +20,17 @@
             <div class="d-flex flex-wrap gap-2">
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-vet-primary btn-lg px-4">Evcil Hayvanlarım</a>
                     @if (User.IsInRole(VeterinerKlinigi.Web.Data.Roller.Admin))
                     {
-                        <a asp-controller="Hizmet" asp-action="Index" class="btn btn-vet-outline btn-lg">Hizmet Yönetimi</a>
-                        <a asp-controller="Veteriner" asp-action="Index" class="btn btn-vet-outline btn-lg">Veteriner Yönetimi</a>
+                        <a asp-controller="AdminPanel" asp-action="Index" class="btn btn-vet-primary btn-lg px-4">Yönetim Özeti</a>
+                    }
+                    else if (User.IsInRole(VeterinerKlinigi.Web.Data.Roller.Veteriner))
+                    {
+                        <a asp-controller="HekimPanel" asp-action="Index" class="btn btn-vet-primary btn-lg px-4">Hekim Paneli</a>
+                    }
+                    else if (User.IsInRole(VeterinerKlinigi.Web.Data.Roller.Uye))
+                    {
+                        <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-vet-primary btn-lg px-4">Evcil Hayvanlarım</a>
                     }
                 }
                 else

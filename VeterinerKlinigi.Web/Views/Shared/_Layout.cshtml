@@ -1,4 +1,35 @@
-﻿<!DOCTYPE html>
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@using VeterinerKlinigi.Web.Data
+@using VeterinerKlinigi.Web.Models.Entities
+@inject AppDbContext LayoutDb
+@{
+    var bekleyenRozet = 0;
+    if (User.Identity?.IsAuthenticated == true)
+    {
+        if (User.IsInRole(Roller.Admin))
+        {
+            bekleyenRozet = await LayoutDb.Randevular.CountAsync(r => r.Durum == RandevuDurumu.Bekliyor);
+        }
+        else if (User.IsInRole(Roller.Veteriner))
+        {
+            var uid = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            bekleyenRozet = await LayoutDb.Randevular.CountAsync(r =>
+                r.Durum == RandevuDurumu.Bekliyor &&
+                r.Veteriner != null &&
+                r.Veteriner.ApplicationUserId == uid);
+        }
+    }
+
+    var aktifController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var aktifAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    var finansAktif = aktifController is "AdminPanel" or "Gider";
+    var klinikAktif = aktifController is "Hizmet" or "Veteriner" or "Klinik";
+    var hekimRandevuAktif = aktifController == "HekimPanel" && aktifAction is not ("Hastalarim" or "HastaKarti" or "CalismaBilgilerim");
+    var hekimHastaAktif = aktifController == "HekimPanel" && aktifAction is ("Hastalarim" or "HastaKarti");
+    var hekimProfilAktif = aktifController == "HekimPanel" && aktifAction == "CalismaBilgilerim";
+}
+<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
@@ -11,9 +42,9 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light vet-navbar box-shadow mb-4">
+        <nav class="navbar navbar-expand-lg navbar-light vet-navbar box-shadow mb-4">
             <div class="container">
-                <a class="navbar-brand vet-brand d-flex align-items-center gap-2" asp-area="" asp-controller="Home" asp-action="Index">
+                <a class="navbar-brand vet-brand d-flex align-items-center gap-2 text-nowrap" asp-area="" asp-controller="Home" asp-action="Index">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <ellipse cx="12" cy="15.5" rx="4.5" ry="3.8"/>
                         <circle cx="6.5" cy="10" r="2"/>
@@ -27,61 +58,120 @@
                         aria-expanded="false" aria-label="Menüyü aç/kapat">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                <div class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1 gap-lg-1">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                            <a class="nav-link text-dark text-nowrap @(aktifController == "Home" ? "vet-nav-active fw-semibold" : "")" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="EvcilHayvan" asp-action="Index">Evcil Hayvanlarım</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="AsiTakvimi" asp-action="Index">Aşı Takvimim</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Randevu" asp-action="Index">Randevularım</a>
-                            </li>
-                            @if (User.IsInRole(VeterinerKlinigi.Web.Data.Roller.Veteriner))
+                            @if (User.IsInRole(Roller.Uye) && !User.IsInRole(Roller.Admin) && !User.IsInRole(Roller.Veteriner))
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link fw-semibold" style="color: var(--vet-primary-dark);" asp-area="" asp-controller="HekimPanel" asp-action="Index">Hekim Paneli</a>
+                                    <a class="nav-link text-dark text-nowrap @(aktifController == "EvcilHayvan" ? "vet-nav-active fw-semibold" : "")" asp-area="" asp-controller="EvcilHayvan" asp-action="Index">Evcil Hayvanlarım</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark text-nowrap @(aktifController == "AsiTakvimi" ? "vet-nav-active fw-semibold" : "")" asp-area="" asp-controller="AsiTakvimi" asp-action="Index">Aşı Takvimim</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark text-nowrap @(aktifController == "Randevu" ? "vet-nav-active fw-semibold" : "")" asp-area="" asp-controller="Randevu" asp-action="Index">Randevularım</a>
                                 </li>
                             }
-                            @if (User.IsInRole(VeterinerKlinigi.Web.Data.Roller.Admin))
+                            @if (User.IsInRole(Roller.Veteriner) && !User.IsInRole(Roller.Admin))
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link fw-semibold" style="color: var(--vet-primary-dark);" asp-area="" asp-controller="Hizmet" asp-action="Index">Hizmet Yönetimi</a>
+                                    <a class="nav-link fw-semibold text-nowrap @(hekimRandevuAktif ? "vet-nav-active" : "")" style="color: var(--vet-primary-dark);" asp-area="" asp-controller="HekimPanel" asp-action="Index">
+                                        Hekim Paneli
+                                        @if (bekleyenRozet > 0)
+                                        {
+                                            <span class="badge rounded-pill vet-nav-badge ms-1">@bekleyenRozet</span>
+                                        }
+                                    </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link fw-semibold" style="color: var(--vet-primary-dark);" asp-area="" asp-controller="Veteriner" asp-action="Index">Veteriner Yönetimi</a>
+                                    <a class="nav-link fw-semibold text-nowrap @(hekimHastaAktif ? "vet-nav-active" : "")" style="color: var(--vet-primary-dark);" asp-area="" asp-controller="HekimPanel" asp-action="Hastalarim">Hastalarım</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link fw-semibold" style="color: var(--vet-primary-dark);" asp-area="" asp-controller="HekimPanel" asp-action="Index">Randevu Yönetimi</a>
+                                    <a class="nav-link fw-semibold text-nowrap @(hekimProfilAktif ? "vet-nav-active" : "")" style="color: var(--vet-primary-dark);" asp-area="" asp-controller="HekimPanel" asp-action="CalismaBilgilerim">Çalışma Bilgilerim</a>
+                                </li>
+                            }
+                            @if (User.IsInRole(Roller.Admin))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link fw-semibold text-nowrap @(aktifController == "HekimPanel" ? "vet-nav-active" : "")" style="color: var(--vet-primary-dark);" asp-area="" asp-controller="HekimPanel" asp-action="Index">
+                                        Randevular
+                                        @if (bekleyenRozet > 0)
+                                        {
+                                            <span class="badge rounded-pill vet-nav-badge ms-1">@bekleyenRozet</span>
+                                        }
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link fw-semibold text-nowrap @(aktifController == "Musteri" ? "vet-nav-active" : "")" style="color: var(--vet-primary-dark);" asp-area="" asp-controller="Musteri" asp-action="Index">Müşteriler</a>
+                                </li>
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle fw-semibold text-nowrap @(finansAktif ? "vet-nav-active" : "")" style="color: var(--vet-primary-dark);"
+                                       href="#" id="finansDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        Finans
+                                    </a>
+                                    <ul class="dropdown-menu vet-dropdown-menu" aria-labelledby="finansDropdown">
+                                        <li>
+                                            <a class="dropdown-item @(aktifController == "AdminPanel" ? "active" : "")" asp-area="" asp-controller="AdminPanel" asp-action="Index">
+                                                Yönetim Özeti &amp; Raporlar
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item @(aktifController == "Gider" ? "active" : "")" asp-area="" asp-controller="Gider" asp-action="Index">
+                                                Giderler
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </li>
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle fw-semibold text-nowrap @(klinikAktif ? "vet-nav-active" : "")" style="color: var(--vet-primary-dark);"
+                                       href="#" id="klinikDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        Klinik
+                                    </a>
+                                    <ul class="dropdown-menu vet-dropdown-menu" aria-labelledby="klinikDropdown">
+                                        <li>
+                                            <a class="dropdown-item @(aktifController == "Hizmet" ? "active" : "")" asp-area="" asp-controller="Hizmet" asp-action="Index">
+                                                Hizmetler
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item @(aktifController == "Veteriner" ? "active" : "")" asp-area="" asp-controller="Veteriner" asp-action="Index">
+                                                Veterinerler
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item @(aktifController == "Klinik" ? "active" : "")" asp-area="" asp-controller="Klinik" asp-action="Index">
+                                                Klinik Ayarları
+                                            </a>
+                                        </li>
+                                    </ul>
                                 </li>
                             }
                         }
                     </ul>
-                    <ul class="navbar-nav align-items-sm-center">
+                    <ul class="navbar-nav align-items-lg-center flex-nowrap">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item me-2">
-                                <span class="navbar-text text-muted small">@User.Identity.Name</span>
+                                <span class="navbar-text text-muted small d-inline-block text-truncate" style="max-width: 190px;" title="@User.Identity.Name">@User.Identity.Name</span>
                             </li>
                             <li class="nav-item">
                                 <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-outline-danger btn-sm">Çıkış Yap</button>
+                                    <button type="submit" class="btn btn-outline-danger btn-sm text-nowrap">Çıkış Yap</button>
                                 </form>
                             </li>
                         }
                         else
                         {
                             <li class="nav-item me-2">
-                                <a class="btn btn-vet-outline btn-sm" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+                                <a class="btn btn-vet-outline btn-sm text-nowrap" asp-controller="Account" asp-action="Login">Giriş Yap</a>
                             </li>
                             <li class="nav-item">
-                                <a class="btn btn-vet-primary btn-sm" asp-controller="Account" asp-action="Register">Üye Ol</a>
+                                <a class="btn btn-vet-primary btn-sm text-nowrap" asp-controller="Account" asp-action="Register">Üye Ol</a>
                             </li>
                         }
                     </ul>

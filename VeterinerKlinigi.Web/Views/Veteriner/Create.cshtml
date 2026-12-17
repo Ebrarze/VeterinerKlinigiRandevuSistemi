@@ -4,7 +4,7 @@
     ViewData["Title"] = "Yeni Veteriner Hekim Ekle";
 }
 
-<h2>Yeni Veteriner Hekim Ekle</h2>
+<h2 class="fw-bold mb-3" style="color: var(--vet-text);">Yeni Veteriner Hekim Ekle</h2>
 <hr />
 
 <form asp-action="Create" method="post">
@@ -102,8 +102,8 @@
     </div>
 
     <div class="mt-3">
-        <button type="submit" class="btn btn-primary">Kaydet</button>
-        <a asp-action="Index" class="btn btn-secondary">İptal</a>
+        <button type="submit" class="btn btn-vet-primary">Kaydet</button>
+        <a asp-action="Index" class="btn btn-vet-outline">İptal</a>
     </div>
 </form>
 

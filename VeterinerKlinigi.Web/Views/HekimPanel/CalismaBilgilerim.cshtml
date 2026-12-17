@@ -1,0 +1,180 @@
+@using VeterinerKlinigi.Web.Models.ViewModels
+@model HekimCalismaBilgilerimViewModel
+
+@{
+    ViewData["Title"] = "Çalışma Saatlerim & Profil";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1" style="color: var(--vet-text);">Çalışma Saatlerim &amp; Profil</h2>
+        <p class="text-muted mb-0">Haftalık çalışma planınızı, verdiğiniz hizmetleri ve iletişim bilgilerinizi görüntüleyin.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-vet-outline">Hekim Paneline Dön</a>
+</div>
+
+@if (Model.Hekim == null)
+{
+    <div class="vet-info-card p-4 shadow-sm">
+        <p class="mb-3 text-muted">
+            @if (Model.AdminMi)
+            {
+                <span>Yönetici hesabınıza tanımlı bir veteriner hekim profili bulunmuyor. Tüm hekimlerin çalışma saatlerini Veteriner Yönetimi ekranından düzenleyebilirsiniz.</span>
+            }
+            else
+            {
+                <span>Hesabınız henüz bir veteriner hekim profiliyle eşleştirilmemiş. Lütfen klinik yöneticisiyle iletişime geçin.</span>
+            }
+        </p>
+        @if (Model.AdminMi)
+        {
+            <a asp-controller="Veteriner" asp-action="Index" class="btn btn-vet-primary btn-sm">Veteriner Yönetimine Git</a>
+        }
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        <!-- Profil & İletişim Düzenleme -->
+        <div class="col-lg-5">
+            <div class="vet-info-card p-4 shadow-sm h-100">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h4 class="fw-bold mb-1">@Model.Hekim.AdSoyad</h4>
+                        <div class="text-muted">@Model.Hekim.UzmanlikAlani</div>
+                    </div>
+                    <span class="badge rounded-pill @(Model.Hekim.AktifMi ? "vet-badge-mint" : "vet-badge-soft")">
+                        @(Model.Hekim.AktifMi ? "Aktif" : "Pasif")
+                    </span>
+                </div>
+
+                <hr />
+
+                <form asp-action="ProfilGuncelle" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label for="Telefon" class="form-label fw-semibold">Telefon</label>
+                        <input id="Telefon" name="Telefon" type="text" maxlength="20" class="form-control"
+                               value="@Model.ProfilForm.Telefon" placeholder="Örn: 0532 000 00 00" />
+                        <span class="text-danger small">@Html.ValidationMessage("Telefon")</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Biyografi" class="form-label fw-semibold">Hakkında / Biyografi</label>
+                        <textarea id="Biyografi" name="Biyografi" maxlength="500" rows="4" class="form-control"
+                                  placeholder="Uzmanlık ve mesleki deneyiminiz hakkında kısa bilgi...">@Model.ProfilForm.Biyografi</textarea>
+                        <span class="text-danger small">@Html.ValidationMessage("Biyografi")</span>
+                    </div>
+
+                    <button type="submit" class="btn btn-vet-primary w-100">Bilgilerimi Güncelle</button>
+                </form>
+
+                <p class="small text-muted mt-3 mb-0">
+                    Uzmanlık alanı, çalışma gün/saatleri ve verilen hizmetlerdeki değişiklikler klinik yönetimi tarafından güncellenir.
+                </p>
+            </div>
+        </div>
+
+        <!-- Haftalık Çalışma Saatleri ve Hizmetler -->
+        <div class="col-lg-7 d-flex flex-column gap-4">
+            <div class="vet-table-card shadow-sm">
+                <div class="px-4 py-3 border-bottom" style="background-color: var(--vet-mint);">
+                    <h5 class="fw-bold mb-0" style="color: var(--vet-primary-dark);">Haftalık Çalışma Saatlerim</h5>
+                </div>
+                @if (Model.CalismaSaatleri.Count == 0)
+                {
+                    <div class="p-4 text-center text-muted small">Tanımlanmış çalışma saati bulunmuyor.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 small">
+                            <thead>
+                                <tr>
+                                    <th>Gün</th>
+                                    <th>Saat Aralığı</th>
+                                    <th class="text-end">Durum</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var c in Model.CalismaSaatleri)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">@HekimGunHelper.GunAdi(c.Gun)</td>
+                                        <td>
+                                            @if (c.MusaitMi)
+                                            {
+                                                <span>@c.BaslangicSaati.ToString(@"hh\:mm") – @c.BitisSaati.ToString(@"hh\:mm")</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
+                                        </td>
+                                        <td class="text-end">
+                                            @if (c.MusaitMi)
+                                            {
+                                                <span class="badge rounded-pill vet-badge-mint">Müsait</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge rounded-pill vet-badge-soft">Kapalı</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+
+            <div class="vet-table-card shadow-sm">
+                <div class="px-4 py-3 border-bottom" style="background-color: var(--vet-lavender);">
+                    <h5 class="fw-bold mb-0" style="color: #4f4685;">Verdiğim Hizmetler (@Model.VerilenHizmetler.Count)</h5>
+                </div>
+                @if (Model.VerilenHizmetler.Count == 0)
+                {
+                    <div class="p-4 text-center text-muted small">Henüz tanımlı hizmet bulunmuyor.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 small">
+                            <thead>
+                                <tr>
+                                    <th>Hizmet</th>
+                                    <th>Süre</th>
+                                    <th class="text-end">Ücret</th>
+                                    <th class="text-end">Durum</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var h in Model.VerilenHizmetler)
+                                {
+                                    <tr>
+                                        <td>
+                                            <strong>@h.Ad</strong>
+                                            @if (!string.IsNullOrWhiteSpace(h.Aciklama))
+                                            {
+                                                <br /><span class="text-muted">@h.Aciklama</span>
+                                            }
+                                        </td>
+                                        <td><span class="badge rounded-pill vet-pill-duration">@h.SureDakika dk</span></td>
+                                        <td class="text-end text-nowrap"><span class="badge rounded-pill vet-pill-price">@h.Ucret.ToString("N2") TL</span></td>
+                                        <td class="text-end">
+                                            <span class="badge rounded-pill @(h.AktifMi ? "vet-badge-mint" : "vet-badge-soft")">
+                                                @(h.AktifMi ? "Aktif" : "Pasif")
+                                            </span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
