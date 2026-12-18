@@ -330,3 +330,6 @@ Tüm yerel demo hesapları `DbInitializer.cs` tarafından oluşturulur ve varsay
 
 ### REST API — Uygun Saatler JSON Çıktısı
 ![REST API — Uygun Saatler JSON Çıktısı](docs/screenshots/rest-api-uygun-saatler.png)
+
+### MCP İstemcisi (MCP Inspector) — `asi_takvimi` Araç Çağrısı
+![MCP İstemcisi — asi_takvimi Araç Çağrısı](docs/screenshots/mcp-inspector.png)
