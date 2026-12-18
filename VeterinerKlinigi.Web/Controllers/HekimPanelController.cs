@@ -33,6 +33,12 @@ public class HekimPanelController : Controller
         return !string.IsNullOrEmpty(userId) && randevu.Veteriner?.ApplicationUserId == userId;
     }
 
+    private bool TibbiKayitYetkiliMi(Randevu randevu)
+    {
+        var userId = MevcutKullaniciId();
+        return !string.IsNullOrEmpty(userId) && randevu.Veteriner?.ApplicationUserId == userId;
+    }
+
     private static bool TrIcerir(string? kaynak, string aranan) =>
         !string.IsNullOrEmpty(kaynak) &&
         TrCulture.CompareInfo.IndexOf(kaynak, aranan, CompareOptions.IgnoreCase) >= 0;
@@ -394,7 +400,7 @@ public class HekimPanelController : Controller
             .Select(r => new HekimHastaRandevuSatirViewModel
             {
                 Randevu = r,
-                MuayeneDuzenleyebilirMi = adminMi || (!string.IsNullOrEmpty(userId) && r.Veteriner?.ApplicationUserId == userId)
+                MuayeneDuzenleyebilirMi = !string.IsNullOrEmpty(userId) && r.Veteriner?.ApplicationUserId == userId
             })
             .ToList();
 
@@ -539,8 +545,18 @@ public class HekimPanelController : Controller
             .Include(r => r.Hizmet)
             .FirstOrDefaultAsync(r => r.Id == id);
 
-        if (randevu == null || !YetkiliMi(randevu))
+        if (randevu == null)
             return NotFound();
+
+        if (!TibbiKayitYetkiliMi(randevu))
+        {
+            if (AdminMi())
+            {
+                TempData["Hata"] = "Muayene notu ve aşı kayıtları yalnızca ilgili veteriner hekim tarafından düzenlenebilir.";
+                return RedirectToAction(nameof(HastaKarti), new { id = randevu.EvcilHayvanId });
+            }
+            return NotFound();
+        }
 
         var model = new MuayeneViewModel
         {
@@ -570,8 +586,11 @@ public class HekimPanelController : Controller
             .Include(r => r.Hizmet)
             .FirstOrDefaultAsync(r => r.Id == id);
 
-        if (randevu == null || !YetkiliMi(randevu))
+        if (randevu == null)
             return NotFound();
+
+        if (!TibbiKayitYetkiliMi(randevu))
+            return AdminMi() ? Forbid() : NotFound();
 
         if (!ModelState.IsValid)
         {
@@ -611,8 +630,11 @@ public class HekimPanelController : Controller
             .FirstOrDefaultAsync(r => r.Id == randevuId);
         var asi = await _context.AsiKayitlari.FindAsync(id);
 
-        if (randevu == null || asi == null || !YetkiliMi(randevu) || asi.EvcilHayvanId != randevu.EvcilHayvanId)
+        if (randevu == null || asi == null || asi.EvcilHayvanId != randevu.EvcilHayvanId)
             return NotFound();
+
+        if (!TibbiKayitYetkiliMi(randevu))
+            return AdminMi() ? Forbid() : NotFound();
 
         ViewData["RandevuId"] = randevuId;
         return View(asi);
@@ -631,8 +653,11 @@ public class HekimPanelController : Controller
             .FirstOrDefaultAsync(r => r.Id == randevuId);
         var mevcut = await _context.AsiKayitlari.FindAsync(id);
 
-        if (randevu == null || mevcut == null || !YetkiliMi(randevu) || mevcut.EvcilHayvanId != randevu.EvcilHayvanId)
+        if (randevu == null || mevcut == null || mevcut.EvcilHayvanId != randevu.EvcilHayvanId)
             return NotFound();
+
+        if (!TibbiKayitYetkiliMi(randevu))
+            return AdminMi() ? Forbid() : NotFound();
 
         ModelState.Remove(nameof(AsiKaydi.EvcilHayvan));
 
@@ -663,8 +688,11 @@ public class HekimPanelController : Controller
             .FirstOrDefaultAsync(r => r.Id == randevuId);
         var asi = await _context.AsiKayitlari.FindAsync(id);
 
-        if (randevu == null || asi == null || !YetkiliMi(randevu) || asi.EvcilHayvanId != randevu.EvcilHayvanId)
+        if (randevu == null || asi == null || asi.EvcilHayvanId != randevu.EvcilHayvanId)
             return NotFound();
+
+        if (!TibbiKayitYetkiliMi(randevu))
+            return AdminMi() ? Forbid() : NotFound();
 
         _context.AsiKayitlari.Remove(asi);
         await _context.SaveChangesAsync();

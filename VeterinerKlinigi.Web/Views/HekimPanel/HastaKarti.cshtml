@@ -148,7 +148,7 @@
                             @if (satir.MuayeneDuzenleyebilirMi && (r.Durum == RandevuDurumu.Onaylandi || r.Durum == RandevuDurumu.Tamamlandi))
                             {
                                 <a asp-action="Muayene" asp-route-id="@r.Id" class="btn btn-sm btn-vet-outline py-0 px-2 no-print">
-                                    @(r.Durum == RandevuDurumu.Tamamlandi ? "Not & Aşı" : "Muayene Gir")
+                                    @(r.Durum == RandevuDurumu.Tamamlandi ? "Not & Aşı" : "Muayene & Aşı")
                                 </a>
                             }
                         </div>
