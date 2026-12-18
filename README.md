@@ -305,3 +305,28 @@ Tüm yerel demo hesapları `DbInitializer.cs` tarafından oluşturulur ve varsay
 | Zeynep Yılmaz | `zeynep.yilmaz@gmail.com` | Zeytin (Kirpi / Afrika Cüce Kirpisi), Badem (Köpek / Toy Poodle) | `sau` |
 | Emre Aydın | `emre.aydin@gmail.com` | Piko (Sürüngen / Leopar Geko), Pars (Köpek / Belçika Malinois) | `sau` |
 | Selin Arslan | `selin.arslan@gmail.com` | Nori (Tavşan / Hollanda Lop), Maya (Kedi / Siyam) | `sau` |
+
+---
+
+## Ekran Görüntüleri
+
+### Ana Sayfa (Anka Veteriner Kliniği)
+![Ana Sayfa (Anka Veteriner Kliniği)](docs/screenshots/anasayfa.png)
+
+### Üye Paneli — Aşı Takvimim
+![Üye Paneli — Aşı Takvimim](docs/screenshots/asi-takvimim.png)
+
+### Veteriner Hekim Paneli
+![Veteriner Hekim Paneli](docs/screenshots/hekim-panel.png)
+
+### Yönetim Özeti ve Finans Raporu (Kartlar ve Grafikler)
+![Yönetim Özeti ve Finans Raporu (Kartlar ve Grafikler)](docs/screenshots/admin-panel1.png)
+
+### Yönetim Özeti (Bugünkü Randevular, Aşı Tekrarları ve Ciro)
+![Yönetim Özeti (Bugünkü Randevular, Aşı Tekrarları ve Ciro)](docs/screenshots/admin-panel2.png)
+
+### Aylık Gelir – Gider – Net Özeti Tablosu
+![Aylık Gelir – Gider – Net Özeti Tablosu](docs/screenshots/admin-panel3.png)
+
+### REST API — Uygun Saatler JSON Çıktısı
+![REST API — Uygun Saatler JSON Çıktısı](docs/screenshots/rest-api-uygun-saatler.png)
