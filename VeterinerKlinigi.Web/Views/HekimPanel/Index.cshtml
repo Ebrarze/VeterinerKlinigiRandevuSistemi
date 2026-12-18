@@ -5,6 +5,7 @@
 @{
     ViewData["Title"] = Model.AdminMi ? "Tüm Randevular" : "Hekim Panelim";
     var mevcutUrl = Context.Request.Path + Context.Request.QueryString;
+    var aktifUid = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     var filtreAktif = Model.SeciliDurum.HasValue || Model.SadeceBugun || Model.Baslangic.HasValue || Model.Bitis.HasValue || !string.IsNullOrWhiteSpace(Model.Arama);
 }
 
@@ -232,6 +233,7 @@ else
                                 </span>
                             </td>
                             <td class="text-end text-nowrap no-print">
+                                @{ var tibbiYetkili = !string.IsNullOrEmpty(aktifUid) && item.Veteriner?.ApplicationUserId == aktifUid; }
                                 @if (item.Durum == RandevuDurumu.Bekliyor)
                                 {
                                     <form asp-action="Onayla" asp-route-id="@item.Id" method="post" class="d-inline">
@@ -243,13 +245,17 @@ else
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Reddet</button>
                                     </form>
                                 }
-                                else if (item.Durum == RandevuDurumu.Onaylandi)
+                                else if (tibbiYetkili && item.Durum == RandevuDurumu.Onaylandi)
                                 {
-                                    <a asp-action="Muayene" asp-route-id="@item.Id" class="btn btn-sm btn-vet-primary">Muayene</a>
+                                    <a asp-action="Muayene" asp-route-id="@item.Id" class="btn btn-sm btn-vet-primary">Muayene &amp; Aşı</a>
                                 }
-                                else if (item.Durum == RandevuDurumu.Tamamlandi)
+                                else if (tibbiYetkili && item.Durum == RandevuDurumu.Tamamlandi)
                                 {
                                     <a asp-action="Muayene" asp-route-id="@item.Id" class="btn btn-sm btn-vet-outline">Not &amp; Aşı</a>
+                                }
+                                else if (!tibbiYetkili && (item.Durum == RandevuDurumu.Onaylandi || item.Durum == RandevuDurumu.Tamamlandi))
+                                {
+                                    <a asp-action="HastaKarti" asp-route-id="@item.EvcilHayvanId" class="btn btn-sm btn-vet-outline">Hasta Kartı</a>
                                 }
                                 else
                                 {
