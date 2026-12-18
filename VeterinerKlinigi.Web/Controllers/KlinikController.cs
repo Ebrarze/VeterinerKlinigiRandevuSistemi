@@ -24,12 +24,12 @@ public class KlinikController : Controller
         {
             klinik = new KlinikBilgi
             {
-                KlinikAdi = "PatiDost Veteriner Kliniği",
+                KlinikAdi = "Anka Veteriner Kliniği",
                 Adres = "Serdivan, Sakarya",
                 Telefon = "0264 000 00 00",
                 CalismaGunleri = "Pazartesi - Cumartesi",
                 AcilisSaati = new TimeSpan(9, 0, 0),
-                KapanisSaati = new TimeSpan(18, 0, 0)
+                KapanisSaati = new TimeSpan(17, 30, 0)
             };
         }
 

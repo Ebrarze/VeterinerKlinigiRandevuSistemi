@@ -243,7 +243,7 @@ public class AdminPanelController : Controller
         var aylikOzet = AylikFinansHesapla(bugun, donemBas, donemBit, seciliGelirler, seciliGiderler);
 
         var sb = new StringBuilder();
-        sb.AppendLine($"\"PatiDost Veteriner Kliniği - Finans Raporu\";{CsvMetin(donemEtiketi)}");
+        sb.AppendLine($"\"Anka Veteriner Kliniği - Finans Raporu\";{CsvMetin(donemEtiketi)}");
         sb.AppendLine($"\"Oluşturulma Tarihi\";{DateTime.Now.ToString("dd.MM.yyyy HH:mm", TrCulture)}");
         sb.AppendLine($"\"Toplam Gelir (TL)\";{toplamGelir.ToString("F2", TrCulture)}");
         sb.AppendLine($"\"Toplam Gider (TL)\";{toplamGider.ToString("F2", TrCulture)}");
@@ -274,7 +274,7 @@ public class AdminPanelController : Controller
         }
 
         var bytes = new UTF8Encoding(true).GetBytes(sb.ToString());
-        var dosyaAdi = $"patidost-finans-raporu-{DateTime.Today:yyyy-MM-dd}.csv";
+        var dosyaAdi = $"ankaveteriner-finans-raporu-{DateTime.Today:yyyy-MM-dd}.csv";
         return File(bytes, "text/csv; charset=utf-8", dosyaAdi);
     }
 

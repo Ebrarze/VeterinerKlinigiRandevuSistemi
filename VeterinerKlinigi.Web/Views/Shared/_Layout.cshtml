@@ -34,7 +34,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - PatiDost Veteriner Kliniği</title>
+    <title>@ViewData["Title"] - Anka Veteriner Kliniği</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -52,7 +52,7 @@
                         <circle cx="14" cy="7" r="2"/>
                         <circle cx="17.5" cy="10" r="2"/>
                     </svg>
-                    <span>PatiDost Veteriner</span>
+                    <span>Anka Veteriner</span>
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Menüyü aç/kapat">
@@ -180,6 +180,7 @@
         </nav>
     </header>
     <div class="container">
+        <partial name="_CookieConsentPartial" />
         <main role="main" class="pb-3">
             @if (TempData["Basari"] != null)
             {
@@ -201,7 +202,7 @@
 
     <footer class="footer text-muted vet-footer">
         <div class="container">
-            &copy; 2026 - PatiDost Veteriner Kliniği - <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
+            &copy; 2026 - Anka Veteriner Kliniği - <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik ve Çerez Politikası</a>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

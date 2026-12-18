@@ -1,0 +1,33 @@
+@using Microsoft.AspNetCore.Http.Features
+
+@{
+    var consentFeature = Context.Features.Get<ITrackingConsentFeature>();
+    var showBanner = !consentFeature?.CanTrack ?? false;
+    var cookieString = consentFeature?.CreateConsentCookie();
+}
+
+@if (showBanner)
+{
+    <div id="cookieConsent" class="alert alert-dismissible fade show shadow-sm border mx-auto mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2"
+         role="alert"
+         style="background-color: var(--vet-mint); border-color: var(--vet-border) !important; border-radius: 1rem;">
+        <div class="small" style="color: var(--vet-text);">
+            <strong>Çerez Bilgilendirmesi:</strong> Oturum güvenliği ve randevu/hasta takibi deneyiminiz için çerezler kullanılmaktadır.
+            Detaylar için <a asp-controller="Home" asp-action="Privacy" class="fw-semibold" style="color: var(--vet-primary-dark);">Gizlilik ve Çerez Politikası</a> sayfasını inceleyebilirsiniz.
+        </div>
+        <button type="button" class="btn btn-vet-primary btn-sm text-nowrap" data-bs-dismiss="alert" aria-label="Çerezleri Kabul Et" data-cookie-string="@cookieString">
+            Çerezleri Kabul Et
+        </button>
+    </div>
+
+    <script>
+        (function () {
+            var button = document.querySelector("#cookieConsent button[data-cookie-string]");
+            if (button) {
+                button.addEventListener("click", function () {
+                    document.cookie = button.dataset.cookieString;
+                }, false);
+            }
+        })();
+    </script>
+}
