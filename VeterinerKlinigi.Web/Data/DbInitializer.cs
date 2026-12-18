@@ -354,6 +354,16 @@ public static class DbInitializer
                 RandevuEkle(p[8], ahmetVet, kontrolMuayene, DateTime.Today.AddDays(-4), 11, 0, RandevuDurumu.Tamamlandi, "Takip muayenesi sağlıklı.");
                 RandevuEkle(p[9], cansuVet, disTemizligi, DateTime.Today.AddDays(-2), 14, 0, RandevuDurumu.Tamamlandi, "Diş temizliği tamamlandı.");
 
+                // Ek yıllık tamamlanan randevular (gelir-gider dengesi ve kârlılık için)
+                RandevuEkle(p[3], cansuVet, kisirlastirma, DateTime.Today.AddMonths(-6), 9, 30, RandevuDurumu.Tamamlandi, "Operasyon başarıyla tamamlandı.");
+                RandevuEkle(p[6], cansuVet, disTemizligi, DateTime.Today.AddMonths(-5), 14, 0, RandevuDurumu.Tamamlandi, "Dental bakım tamamlandı.");
+                RandevuEkle(p[7], ahmetVet, genelMuayene, DateTime.Today.AddMonths(-3), 10, 0, RandevuDurumu.Tamamlandi, "Yıllık check-up normal.");
+                RandevuEkle(p[2], elifVet, tirasBakim, DateTime.Today.AddMonths(-3), 15, 0, RandevuDurumu.Tamamlandi, "Gaga ve tırnak bakımı yapıldı.");
+                RandevuEkle(p[5], ahmetVet, genelMuayene, DateTime.Today.AddMonths(-2), 9, 30, RandevuDurumu.Tamamlandi, "Genel kontrol sağlıklı.");
+                RandevuEkle(p[1], ahmetVet, asiUygulama, DateTime.Today.AddMonths(-1), 14, 0, RandevuDurumu.Tamamlandi, "Rutin aşı yapıldı.");
+                RandevuEkle(p[8], elifVet, tirasBakim, DateTime.Today.AddMonths(-1), 10, 30, RandevuDurumu.Tamamlandi, "Tüy bakımı tamamlandı.");
+                RandevuEkle(p[0], ahmetVet, asiUygulama, DateTime.Today.AddDays(-6), 9, 30, RandevuDurumu.Tamamlandi, "Koruyucu aşı uygulandı.");
+
                 // İptal örneği
                 RandevuEkle(p[6], elifVet, genelMuayene, DateTime.Today.AddDays(-3), 16, 0, RandevuDurumu.IptalEdildi);
 
